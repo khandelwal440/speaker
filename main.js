@@ -4,7 +4,6 @@ import { bus } from './stage.js';
 import { initRack } from './rack.js';
 import { initSphere } from './sphere.js';
 import { initShowcase } from './showcase.js';
-import { initHover } from './hover.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -274,27 +273,26 @@ const serLine = p => {
   if (p.cat === 'amps') return `${p.series} · ${p.ch}-channel amplifier`;
   return `${p.series} series${p.inch ? ' · ' + p.inch + '"' : ''} · ${p.cat === 'woofers' ? 'Loudspeaker driver' : 'Compression driver'}`;
 };
+grid.classList.add('pgrid');
 grid.innerHTML = PRODUCTS.map(p => {
   const h = headline(p);
-  return `<div class="row" role="button" data-key="${keyOf(p)}" data-cat="${p.cat}" data-brand="${p.brand}" data-img="assets/p/${p.id}.webp" tabindex="0">
-    <span class="r-n"></span><img class="r-thumb" src="assets/p/${p.id}.webp" alt="" loading="lazy">
-    <span class="r-name">${p.name}</span><span class="r-ser">${p.brand} · ${serLine(p)}</span>
-    <span class="r-val">${h ? `${h[0]}<small>${h[1] === 'watts' ? 'W' : 'W/ch'}</small>` : `<small>${p.cat === 'mics' ? 'MIC' : 'DSP'}</small>`}</span><span class="r-arrow">→</span>
-  </div>`;
+  return `<article class="pc" role="button" data-key="${keyOf(p)}" data-cat="${p.cat}" data-brand="${p.brand}" tabindex="0">
+    <div class="pc-img"><span class="r-n"></span><span class="pc-brand">${p.brand}</span><img src="assets/p/${p.id}.webp" alt="${p.brand} ${p.name}" loading="lazy"></div>
+    <div class="pc-body"><h3>${p.name}</h3><p>${serLine(p)}</p>
+      <div class="pc-foot"><span class="pc-val">${h ? `${h[0]}<small>${h[1] === 'watts' ? ' W' : ' W/ch'}</small>` : `<small>${p.cat === 'mics' ? 'Microphone' : 'Processor'}</small>`}</span><span class="pc-go">→</span></div></div>
+  </article>`;
 }).join('');
-const cards = $$('.row', grid);
-const hover = initHover($('#hoverGL'));
+const cards = $$('.pc', grid);
+// gentle 3D tilt + spotlight that follows the cursor
 cards.forEach(c => {
-  c.addEventListener('pointerenter', () => hover.set(c.dataset.img));
-  c.addEventListener('pointerleave', () => hover.set(null));
-});
-// rows slide under a still mouse while scrolling: re-check what is under the pointer
-let hpx = -1, hpy = -1;
-addEventListener('pointermove', e => { hpx = e.clientX; hpy = e.clientY; }, { passive: true });
-lenis.on('scroll', () => {
-  const el = hpx < 0 ? null : document.elementFromPoint(hpx, hpy);
-  const r = el && el.closest('.row');
-  hover.set(r && !modal.classList.contains('open') ? r.dataset.img : null);
+  const rx = gsap.quickTo(c, 'rotateX', { duration: .5, ease: 'power3' }), ry = gsap.quickTo(c, 'rotateY', { duration: .5, ease: 'power3' });
+  gsap.set(c, { transformPerspective: 900 });
+  c.addEventListener('pointermove', e => {
+    const r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+    rx((.5 - y) * 8); ry((x - .5) * 10);
+    c.style.setProperty('--mx', x * 100 + '%'); c.style.setProperty('--my', y * 100 + '%');
+  });
+  c.addEventListener('pointerleave', () => { rx(0); ry(0); });
 });
 function numberRows() {
   let n = 0;
@@ -340,8 +338,63 @@ function openModal(key) {
   $('.modal-x').focus();
 }
 function closeModal() { modal.classList.remove('open'); modal.setAttribute('aria-hidden', 'true'); lenis.start(); }
-grid.addEventListener('click', e => { const c = e.target.closest('.row'); if (c) { hover.set(null); openModal(c.dataset.key); } });
-grid.addEventListener('keydown', e => { if (e.key === 'Enter') { const c = e.target.closest('.row'); if (c) openModal(c.dataset.key); } });
+grid.addEventListener('click', e => { const c = e.target.closest('.pc'); if (c) openModal(c.dataset.key); });
+grid.addEventListener('keydown', e => { if (e.key === 'Enter') { const c = e.target.closest('.pc'); if (c) openModal(c.dataset.key); } });
+document.addEventListener('click', e => { const b = e.target.closest('.use-picks [data-open], .cmp [data-open]'); if (b) openModal(b.dataset.open); });
+
+/* ---------------- compare ---------------- */
+{
+  const DRV = PRODUCTS.filter(p => p.cat === 'woofers');
+  const pick = ['15-lx500', '18-lx2500', 'sp21-4000'];
+  const maxW = Math.max(...DRV.map(p => p.watt));
+  const spec = (p, k) => (p.specs.find(s => s[0] === k) || [, '—'])[1];
+  const ROWS = ['Frequency', 'Sensitivity', 'Impedance', 'Voice coil'];
+  const col = (p, i) => `<div class="cmp-col" data-i="${i}">
+    <select aria-label="Choose woofer ${i + 1}">${DRV.map(d => `<option value="${d.id}" ${d.id === p.id ? 'selected' : ''}>${d.brand} ${d.name}</option>`).join('')}</select>
+    <div class="cmp-img"><img src="assets/p/${p.id}.webp" alt="${p.brand} ${p.name}"></div>
+    <h3>${p.name}</h3><p class="cmp-ser">${p.brand} · ${p.series}${p.inch ? ' · ' + p.inch + '"' : ''}</p>
+    <div class="cmp-power"><b>${p.watt.toLocaleString('en-IN')}<small> W</small></b><i><s style="--v:${p.watt / maxW}"></s></i></div>
+    <dl>${ROWS.map(k => `<dt>${k}</dt><dd>${spec(p, k)}</dd>`).join('')}</dl>
+    <button class="btn btn-ghost" data-open="${p.id}">Price &amp; details ›</button>
+  </div>`;
+  const render = () => {
+    $('#cmp').innerHTML = pick.map((id, i) => col(DRV.find(d => d.id === id), i)).join('');
+    requestAnimationFrame(() => $$('.cmp-power s').forEach(s => s.style.transform = `scaleX(${s.style.getPropertyValue('--v')})`));
+  };
+  render();
+  $('#cmp').addEventListener('change', e => { const c = e.target.closest('.cmp-col'); if (!c) return; pick[+c.dataset.i] = e.target.value; render(); gsap.from(`.cmp-col[data-i="${c.dataset.i}"] .cmp-img img`, { scale: .8, opacity: 0, duration: .7, ease: 'expo.out' }); });
+  gsap.from('.cmp-col', { y: 60, opacity: 0, duration: 1, ease: 'expo.out', stagger: .12, scrollTrigger: { trigger: '#cmp', start: 'top 80%', once: true } });
+}
+
+/* ---------------- sound in use: horizontal scroll ---------------- */
+{
+  const track = $('#usesTrack'), bar = $('#usesBar');
+  const mm = gsap.matchMedia();
+  mm.add('(min-width: 901px)', () => {
+    const dist = () => track.scrollWidth - innerWidth + 80;
+    gsap.to(track, { x: () => -dist(), ease: 'none', scrollTrigger: { trigger: '#uses', start: 'top top', end: () => '+=' + dist(), pin: '.uses-pin', scrub: .8, invalidateOnRefresh: true, onUpdate: s => bar.style.transform = `scaleX(${s.progress})` } });
+    $$('.use').forEach(u => gsap.fromTo($('.use-img img', u), { scale: .8, rotate: -6 }, { scale: 1.05, rotate: 4, ease: 'none', scrollTrigger: { trigger: '#uses', start: 'top top', end: () => '+=' + dist(), scrub: true } }));
+  });
+}
+
+/* ---------------- why SR bento ---------------- */
+gsap.from('.bento .b', { y: 50, opacity: 0, duration: 1, ease: 'expo.out', stagger: .08, scrollTrigger: { trigger: '.bento', start: 'top 80%', once: true } });
+$$('[data-wa]').forEach(a => { a.href = wa('Hi SR Pro Audio, I need help choosing the right setup.'); a.target = '_blank'; a.rel = 'noopener'; });
+
+/* ---------------- dealer finder + FAQ ---------------- */
+{
+  let mode = 'find';
+  $$('#dealerForm [data-mode]').forEach(b => b.addEventListener('click', () => { mode = b.dataset.mode; }));
+  $('#dealerForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const st = $('#dState').value, city = $('#dCity').value.trim();
+    const where = city ? `${city}, ${st}` : st;
+    const msg = mode === 'become' ? `Hi SR Pro Audio, I want to become a dealer in ${where}.` : `Hi SR Pro Audio, please share the nearest dealer in ${where}.`;
+    open(wa(msg), '_blank', 'noopener');
+  });
+  $$('#faq details').forEach(d => d.addEventListener('toggle', () => { if (d.open) $$('#faq details').forEach(o => { if (o !== d) o.open = false; }); ScrollTrigger.refresh(); }));
+  gsap.from('.dealer-card, .faq', { y: 50, opacity: 0, duration: 1, ease: 'expo.out', stagger: .12, scrollTrigger: { trigger: '#dealers', start: 'top 80%', once: true } });
+}
 modal.addEventListener('click', e => { if (e.target.closest('[data-close]')) closeModal(); });
 addEventListener('keydown', e => { if (e.key === 'Escape' && modal.classList.contains('open')) closeModal(); });
 
