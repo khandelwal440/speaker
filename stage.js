@@ -31,25 +31,3 @@ export function stage(canvas, { fov = 35, dpr = 1.5, alpha = true } = {}) {
   })();
   return { renderer, scene, camera, onFrame: f => frames.push(f), onResize: f => { resizers.push(f); resize(); }, isOn: () => on };
 }
-
-// Edge-faded image card material (product photos sit on dark backgrounds).
-export function cardMaterial(tex, opts = {}) {
-  return new THREE.ShaderMaterial({
-    transparent: true, side: THREE.DoubleSide, depthWrite: false,
-    uniforms: { map: { value: tex }, uHover: { value: 0 }, uDim: { value: 1 }, uFade: { value: opts.fade ?? .16 } },
-    vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: `uniform sampler2D map;uniform float uHover,uDim,uFade;varying vec2 vUv;
-      void main(){
-        vec4 c=texture2D(map,vUv);
-        vec2 e=smoothstep(vec2(0.),vec2(uFade),vUv)*smoothstep(vec2(0.),vec2(uFade),1.-vUv);
-        float a=e.x*e.y;
-        vec3 col=c.rgb*(gl_FrontFacing?1.:.18)*uDim;
-        // orange outline when hovered
-        vec2 b=step(vec2(.012),vUv)*step(vec2(.012),1.-vUv);
-        float edge=1.-b.x*b.y;
-        col=mix(col,vec3(1.,.42,.07),edge*uHover);
-        gl_FragColor=vec4(col,max(a,edge*uHover));
-        #include <colorspace_fragment>
-      }`,
-  });
-}

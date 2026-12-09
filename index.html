@@ -31,8 +31,6 @@
   <nav class="nav-links">
     <a href="#anatomy">Engineering</a>
     <a href="#brands">Brands</a>
-    <a href="#spectrum">Frequency</a>
-    <a href="#showroom">Showroom</a>
     <a href="#catalog">Products</a>
     <a href="#power">Amplifiers</a>
     <a href="#contact">Contact</a>
@@ -80,40 +78,11 @@
     </div>
   </section>
 
-  <!-- MARQUEE -->
-  <div class="marquee" aria-hidden="true">
-    <div class="marquee-track">
-      <span>Loudspeaker drivers</span><span>✦</span><span>Compression drivers</span><span>✦</span><span>Power amplifiers</span><span>✦</span><span>Processors</span><span>✦</span><span>Microphones</span><span>✦</span>
-      <span>Loudspeaker drivers</span><span>✦</span><span>Compression drivers</span><span>✦</span><span>Power amplifiers</span><span>✦</span><span>Processors</span><span>✦</span><span>Microphones</span><span>✦</span>
-    </div>
-  </div>
-
-  <!-- SPECTRUM (pinned 3D waterfall) -->
-  <section class="spectrum" id="spectrum">
-    <div class="spec-pin">
-      <canvas id="specCanvas" aria-hidden="true"></canvas>
-      <div class="spec-copy">
-        <p class="eyebrow">Sound you can see</p>
-        <h2 class="split">30 Hz to <em>17 kHz.</em></h2>
-        <p class="spec-note">A live 3D spectrogram. Each row is a slice of time. <button class="inline-sound" data-sound>Turn the sound on</button> and it plays the real signal.</p>
-      </div>
-      <div class="bands">
-        <article class="band on" data-b="0"><small>30 – 800 Hz</small><h3>Sub-bass</h3><p>SP 21 4000 · 21 LX 3600 · 18 LX 2500 · E 2318</p></article>
-        <article class="band" data-b="1"><small>40 – 5000 Hz</small><h3>Bass &amp; mids</h3><p>Magnor ND · U8015 · C15-500 · Lexus 10 / 12 / 15</p></article>
-        <article class="band" data-b="2"><small>500 Hz – 17 kHz</small><h3>Highs</h3><p>Cdi7402 · Marcos M 500 · M 14.30 · M 172 K</p></article>
-      </div>
-      <div class="freq-axis" aria-hidden="true"><span>30 Hz</span><span>100</span><span>500</span><span>2k</span><span>17k</span></div>
-    </div>
-  </section>
-
   <!-- BRANDS -->
   <section class="brands" id="brands">
     <div class="section-head">
-      <p class="eyebrow">Two brands, one standard</p>
-      <h2 class="split">The <em>lineup.</em></h2>
-    </div>
-    <div class="lineup-shot">
-      <img src="assets/p/hero-group.webp" alt="Vortech and Turbosonic woofers and compression drivers" loading="lazy">
+      <p class="eyebrow">Our brands</p>
+      <h2 class="split">Two brands, <em>one standard.</em></h2>
     </div>
     <div class="brand-cards">
       <article class="brand-card tilt">
@@ -138,33 +107,6 @@
         </ul>
         <a href="#catalog" data-brand="Turbosonic" class="link-arrow">View Turbosonic →</a>
       </article>
-    </div>
-  </section>
-
-  <!-- SHOWROOM (3D ring) -->
-  <section class="showroom" id="showroom">
-    <div class="section-head row">
-      <div>
-        <p class="eyebrow">3D showroom</p>
-        <h2 class="split">Spin the <em>range.</em></h2>
-      </div>
-      <div class="sr-jump" id="srJump"></div>
-    </div>
-    <div class="sr-stage">
-      <canvas id="srCanvas" aria-label="Rotating 3D showroom of all products. Drag to spin, click the front product for details."></canvas>
-      <div class="sr-info" id="srInfo" aria-live="polite">
-        <small id="srBrand"></small>
-        <h3 id="srName"></h3>
-        <p id="srLine"></p>
-        <div class="sr-big" id="srBig"></div>
-        <button class="btn btn-primary" id="srOpen">Full specs <span>→</span></button>
-      </div>
-      <div class="sr-nav">
-        <button id="srPrev" aria-label="Previous product">←</button>
-        <span id="srCount">01 / 41</span>
-        <button id="srNext" aria-label="Next product">→</button>
-      </div>
-      <p class="sr-hint">Drag to spin</p>
     </div>
   </section>
 

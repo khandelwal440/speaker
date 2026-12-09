@@ -1,8 +1,6 @@
 import { createSpeaker } from './speaker.js';
 import { PRODUCTS, CATS, CONTACT } from './data.js';
 import { bus } from './stage.js';
-import { initSpectrum } from './spectrum.js';
-import { initShowroom } from './showroom.js';
 import { initRack } from './rack.js';
 import { initSphere } from './sphere.js';
 
@@ -58,7 +56,7 @@ ScrollTrigger.create({
   },
 });
 // stop rendering once the solid sections cover the canvas
-ScrollTrigger.create({ trigger: '.marquee', start: 'bottom top', onEnter: () => sp.setVisible(false), onLeaveBack: () => sp.setVisible(true) });
+ScrollTrigger.create({ trigger: '#brands', start: 'top top', onEnter: () => sp.setVisible(false), onLeaveBack: () => sp.setVisible(true) });
 addEventListener('resize', applyPose);
 
 // part labels that follow the exploded parts
@@ -124,7 +122,6 @@ $('#soundBtn').addEventListener('click', async e => {
     Object.assign(bus, { audio: true, bins: lvlBuf, sampleRate: ac.sampleRate, fft: analyser.fftSize });
   } else { clearInterval(timer); S.audioDriven = false; bus.audio = false; ac && ac.suspend(); }
 });
-$$('[data-sound]').forEach(b => b.addEventListener('click', () => { if ($('#soundBtn').getAttribute('aria-pressed') !== 'true') $('#soundBtn').click(); }));
 
 // hero meter + audio level
 const meter = $$('.hero-meter i');
@@ -190,14 +187,6 @@ $$('section:not(.hero) .split').forEach(el => {
 });
 gsap.utils.toArray('.brand-card, .sub, .contact-row, .contact .cta-row').forEach(el =>
   gsap.from(el, { y: 50, opacity: 0, duration: 1.1, ease: 'expo.out', scrollTrigger: { trigger: el, start: 'top 88%', once: true } }));
-
-/* ---------------- marquee ---------------- */
-const mq = gsap.to('.marquee-track', { xPercent: -50, duration: 22, ease: 'none', repeat: -1 });
-lenis.on('scroll', ({ velocity }) => { mq.timeScale(1 + Math.min(Math.abs(velocity) * .25, 5)); gsap.to(mq, { timeScale: 1, duration: .8, overwrite: true }); });
-
-/* ---------------- lineup parallax ---------------- */
-gsap.fromTo('.lineup-shot img', { scale: 1.25, yPercent: -6 }, { scale: 1, yPercent: 6, ease: 'none', scrollTrigger: { trigger: '.lineup-shot', start: 'top bottom', end: 'bottom top', scrub: true } });
-gsap.from('.lineup-shot', { clipPath: 'inset(18% 12% 18% 12% round 24px)', ease: 'none', scrollTrigger: { trigger: '.lineup-shot', start: 'top bottom', end: 'center center', scrub: true } });
 
 /* ---------------- tilt ---------------- */
 function tilt(el, amt = 8) {
@@ -289,41 +278,6 @@ $$('.pbar').forEach((row, i) => {
     gsap.to(o, { v: +val.dataset.v, duration: 1.6, ease: 'expo.out', delay: i * .05, onUpdate: () => val.firstChild.nodeValue = Math.round(o.v).toLocaleString('en-IN') });
   } });
 });
-
-/* ---------------- 3D spectrum ---------------- */
-const spec = initSpectrum($('#specCanvas'));
-const bandEls = $$('.band');
-ScrollTrigger.create({
-  trigger: '#spectrum', start: 'top top', end: 'bottom bottom', scrub: true,
-  onUpdate: s => {
-    spec.p = s.progress;
-    const b = s.progress < .36 ? 0 : s.progress < .7 ? 1 : 2;
-    if (b !== spec.band) { spec.band = b; bandEls.forEach((el, i) => el.classList.toggle('on', i === b)); }
-  },
-});
-
-/* ---------------- 3D showroom ---------------- */
-const srInfo = $('#srInfo');
-let srFront = PRODUCTS[0];
-const show = initShowroom($('#srCanvas'), PRODUCTS, {
-  onFront: (p, i) => {
-    srFront = p;
-    const h = headline(p);
-    $('#srBrand').textContent = `${p.brand} · ${p.series}`;
-    $('#srName').textContent = p.name;
-    $('#srLine').textContent = serLine(p);
-    $('#srBig').innerHTML = h ? `${h[0]}<small>${h[1]}</small>` : `${p.specs[0][1]}`;
-    $('#srCount').textContent = `${String(i + 1).padStart(2, '0')} / ${PRODUCTS.length}`;
-    srInfo.classList.remove('swap'); void srInfo.offsetWidth; srInfo.classList.add('swap');
-    $$('#srJump button').forEach(b => b.classList.toggle('on', b.dataset.cat === p.cat));
-  },
-  onOpen: p => openModal(keyOf(p)),
-});
-$('#srJump').innerHTML = CATS.map(c => `<button data-cat="${c.id}">${c.label}</button>`).join('');
-$('#srJump').addEventListener('click', e => { const b = e.target.closest('button'); if (b) show.go(PRODUCTS.findIndex(p => p.cat === b.dataset.cat)); });
-$('#srPrev').addEventListener('click', () => show.step(-1));
-$('#srNext').addEventListener('click', () => show.step(1));
-$('#srOpen').addEventListener('click', () => openModal(keyOf(srFront)));
 
 /* ---------------- 3D rack ---------------- */
 const rack = initRack($('#rackCanvas'));
