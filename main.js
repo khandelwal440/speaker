@@ -35,8 +35,6 @@ const clamp01 = v => Math.min(1, Math.max(0, v));
 const smooth = t => t * t * (3 - 2 * t);
 const parsePose = str => { const [x, y, s_, rx, ry] = str.split(',').map(Number); return { x, y, s: s_, rx, ry }; };
 const scenes = $$('[data-pose]').map(el => ({ el, d: parsePose(el.dataset.pose), m: parsePose(el.dataset.poseM || el.dataset.pose), hold: el.dataset.hold !== undefined ? +el.dataset.hold : .5 }));
-const contactEl = $('#contact'), warpEl = $('#numbers');
-const FINALE = { d: { x: 2.55, y: -.5, s: .7, rx: -.15, ry: 6.05 }, m: { x: 1.05, y: -2.05, s: .42, rx: -.15, ry: 6.1 } };
 const pose = { x: 0, y: 0, s: 1, rx: 0, ry: 0 };
 const topOf = el => el.getBoundingClientRect().top + scrollY;
 function scrollPose() {
@@ -49,14 +47,7 @@ function scrollPose() {
   const m = cur.hold >= 1 ? 0 : smooth(clamp01((t - cur.hold) / (1 - cur.hold)));
   const A = pick(cur), B = pick(next);
   for (const k in A) pose[k] = A[k] + (B[k] - A[k]) * m;
-  // finale: the speaker rises back up behind the contact section
-  const cr = contactEl.getBoundingClientRect();
-  if (cr.top < vh) {
-    const k = smooth(clamp01((vh - cr.top) / (vh * .9))), C = mob ? FINALE.m : FINALE.d;
-    Object.assign(pose, { x: C.x, y: C.y - (1 - k) * 4, s: C.s, rx: C.rx, ry: C.ry - (1 - k) * 2 });
-  }
-  const show = scrollY < topOf(warpEl) + 10;   // clean: no speaker behind the contact section
-  if (show !== scrollPose.vis) { scrollPose.vis = show; sp.setVisible(show); }
+  // the speaker now travels with you through every section (poses live on each <section data-pose>)
 }
 const intro = { k: 0 };          // 0 = behind the gate (small, turned away), 1 = following the scroll
 gsap.ticker.add(() => {
