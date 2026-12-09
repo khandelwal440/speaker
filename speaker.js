@@ -47,16 +47,29 @@ function roundedRect(w, h, r) {
   return s;
 }
 
-/* ---------------- finishing pass: vignette, fine grain, slight CA ---------------- */
+/* ---------------- finishing pass: kick shockwaves + liquid cursor (screen-space
+   refraction), then vignette, fine grain, chromatic split ---------------- */
 const FinishShader = {
-  uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uRes: { value: new THREE.Vector2(1, 1) } },
+  uniforms: {
+    tDiffuse: { value: null }, uTime: { value: 0 }, uRes: { value: new THREE.Vector2(1, 1) },
+    uC: { value: new THREE.Vector2(.5, .5) }, uWR: { value: new THREE.Vector4(9, 9, 9, 9) }, uWA: { value: new THREE.Vector4() },
+    uM: { value: new THREE.Vector2(-1, -1) }, uMV: { value: new THREE.Vector2() },
+  },
   vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-  fragmentShader: `uniform sampler2D tDiffuse;uniform float uTime;uniform vec2 uRes;varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tDiffuse;uniform float uTime;uniform vec2 uRes,uC,uM,uMV;uniform vec4 uWR,uWA;varying vec2 vUv;
     float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
     void main(){
+      float asp=uRes.x/uRes.y; vec2 A=vec2(asp,1.);
+      vec2 dd=(vUv-uC)*A; float dist=length(dd); vec2 dir=dd/max(dist,1e-4);
+      float push=0.;
+      for(int i=0;i<4;i++){ float x=(dist-uWR[i])*16.; push+=exp(-x*x)*uWA[i]*(x<0.?1.:-.35); }
+      vec2 uv=vUv-dir/A*push*.028;
+      vec2 md=(vUv-uM)*A; float mf=exp(-dot(md,md)*26.);
+      uv-=uMV*mf*.05;
       vec2 d=vUv-.5; float r=dot(d,d);
-      vec2 off=d*r*.006;
-      vec3 c=vec3(texture2D(tDiffuse,vUv+off).r,texture2D(tDiffuse,vUv).g,texture2D(tDiffuse,vUv-off).b);
+      vec2 off=d*r*.006+dir/A*abs(push)*.006+uMV*mf*.012;
+      vec3 c=vec3(texture2D(tDiffuse,uv+off).r,texture2D(tDiffuse,uv).g,texture2D(tDiffuse,uv-off).b);
+      c+=vec3(1.,.42,.1)*max(push,0.)*.05;
       c*=1.-smoothstep(.18,.75,r)*.55;
       c+=(h(vUv*uRes+fract(uTime*7.))-.5)*.018;
       gl_FragColor=vec4(c,1.);
@@ -277,33 +290,32 @@ export function createSpeaker(canvas) {
     fGeo.attributes.position.needsUpdate = true;
   }
 
-  /* ---------- giant headline living in 3D space, behind the speaker ---------- */
-  const titleCv = document.createElement('canvas');
-  const titleTex = new THREE.CanvasTexture(titleCv); titleTex.colorSpace = THREE.SRGBColorSpace; titleTex.anisotropy = 8;
-  const title = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: titleTex, transparent: true, depthWrite: false, toneMapped: false }));
-  title.position.z = -1.3; scene.add(title);
-  let titleNarrow = null;
-  function drawTitle(narrow) {
-    if (narrow === titleNarrow) return; titleNarrow = narrow;
-    const W = narrow ? 1400 : 2600, H = narrow ? 1200 : 640;
-    titleCv.width = W; titleCv.height = H;
-    const g = titleCv.getContext('2d'); g.clearRect(0, 0, W, H);
-    const lines = narrow ? ['MOVE', 'AIR.'] : ['MOVE AIR.'];
-    let fs = 470;
-    g.font = `800 ${fs}px Unbounded, sans-serif`;
-    const widest = Math.max(...lines.map(l => g.measureText(l).width));
-    fs = Math.min(fs, fs * (W * .96) / widest);                    // fit the canvas width
-    g.font = `800 ${fs}px Unbounded, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
-    lines.forEach((l, i) => {
-      const y = H / 2 + (i - (lines.length - 1) / 2) * fs * 1.02;
-      const grad = g.createLinearGradient(0, y - fs / 2, 0, y + fs / 2);
-      grad.addColorStop(0, 'rgba(255,255,255,.95)'); grad.addColorStop(.55, 'rgba(255,140,60,.9)'); grad.addColorStop(1, 'rgba(255,106,19,.15)');
-      g.fillStyle = grad; g.fillText(l, W / 2, y);
-      g.lineWidth = 3; g.strokeStyle = 'rgba(255,255,255,.35)'; g.strokeText(l, W / 2, y);
-    });
-    titleTex.needsUpdate = true;
-    title.userData.aspect = W / H;
+  /* ---------- split headline in 3D: solid "MOVE" behind the speaker, outlined "AIR." in front ---------- */
+  function word(text, z, solid) {
+    const cv = document.createElement('canvas'); cv.width = 2400; cv.height = 760;
+    const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 760 / 2400), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false }));
+    m.position.z = z; m.renderOrder = solid ? 0 : 5;
+    m.userData.draw = () => {
+      const g = cv.getContext('2d'); g.clearRect(0, 0, 2400, 760);
+      let fs = 600; g.font = `800 ${fs}px Unbounded, sans-serif`;
+      fs = fs * 2300 / g.measureText(text).width; g.font = `800 ${fs}px Unbounded, sans-serif`;
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      if (solid) {
+        const gr = g.createLinearGradient(0, 380 - fs / 2, 0, 380 + fs / 2);
+        gr.addColorStop(0, '#ffffff'); gr.addColorStop(.6, '#ffb27a'); gr.addColorStop(1, '#ff6a13');
+        g.fillStyle = gr; g.fillText(text, 1200, 400);
+      } else {
+        g.fillStyle = 'rgba(255,106,19,.07)'; g.fillText(text, 1200, 400);
+        g.lineWidth = 7; g.strokeStyle = '#ff7a2a'; g.strokeText(text, 1200, 400);
+      }
+      tex.needsUpdate = true;
+    };
+    m.userData.draw(); scene.add(m); return m;
   }
+  const wMove = word('MOVE', -1.4, true);
+  const wAir = word('AIR.', 1.5, false);
+  document.fonts.ready.then(() => { wMove.userData.draw(); wAir.userData.draw(); });
 
   /* ---------- sound rings (subtle) ---------- */
   const rings = [];
@@ -327,8 +339,12 @@ export function createSpeaker(canvas) {
   const state = {
     explode: 0, pose: { x: 0, y: 0, s: 1, rx: -.32, ry: .55 }, mouse: { x: 0, y: 0 },
     level: 0, audioDriven: false, bpm: 118, beatCb: null,
-    field: 1, title: 1, xrayActive: false, xrayAllowed: true,
+    field: 1, title: 1, xrayActive: false, xrayAllowed: true, out: 0, waves: 1,
   };
+  // shockwaves: [radius, amplitude] x4, spawned on kicks
+  const waves = [[9, 0], [9, 0], [9, 0], [9, 0]]; let waveIdx = 0, lastLvl = 0;
+  const spawnWave = a => { waves[waveIdx++ % 4] = [0, a]; };
+  let pmx = 0, pmy = 0, mvx = 0, mvy = 0;
   const labelAnchors = {
     'Dust cap': new THREE.Vector3(0, -.38, 0), 'Cone': new THREE.Vector3(.6, -.2, 0), 'Surround': new THREE.Vector3(-.95, .03, 0),
     'Voice coil': new THREE.Vector3(.45, -.6, 0), 'Basket': new THREE.Vector3(0, -.36, -.98), 'Magnet': new THREE.Vector3(-.73, -1.0, 0),
@@ -341,13 +357,16 @@ export function createSpeaker(canvas) {
     camera.aspect = w / h; camera.position.z = w / h < .8 ? 9.6 : 6.8; camera.updateProjectionMatrix();
     const visH = z => 2 * (camera.position.z - z) * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
     fH = visH(field.position.z) * 1.04; fW = fH * camera.aspect * 1.04;
-    drawTitle(camera.aspect < .8);
-    const tw = visH(title.position.z) * camera.aspect * (camera.aspect < .8 ? .86 : .94);
-    title.scale.set(tw, tw / title.userData.aspect, 1);
-    title.userData.baseY = camera.aspect < .8 ? visH(title.position.z) * .2 : visH(title.position.z) * .06;
+    // lay the two words out in screen fractions, converted at each word's own depth
+    const narrow = camera.aspect < .8;
+    for (const [m, L] of [[wMove, narrow ? { w: .88, x: 0, y: .32 } : { w: .6, x: -.17, y: .25 }],
+                          [wAir, narrow ? { w: .8, x: .04, y: .13 } : { w: .5, x: .21, y: -.08 }]]) {
+      const vh = visH(m.position.z), vw = vh * camera.aspect;
+      m.userData.base = { x: L.x * vw, y: L.y * vh, vw, z: m.position.z };
+      m.scale.set(L.w * vw, L.w * vw, 1);
+    }
   }
   addEventListener('resize', resize); resize();
-  document.fonts.ready.then(() => { titleNarrow = null; resize(); });
 
   const clock = new THREE.Clock();
   let lastBeat = -1, env = 0, rotY = 0, rotX = 0, visible = true;
@@ -359,7 +378,7 @@ export function createSpeaker(canvas) {
     const beat = Math.floor(t * state.bpm / 60);
     if (beat !== lastBeat) {
       lastBeat = beat; const v = beat % 4 === 2 ? .75 : 1;
-      if (!state.audioDriven) { env = v; if (visible && beat % 2 === 0) fireRing(v); }
+      if (!state.audioDriven) { env = v; if (visible && beat % 2 === 0) fireRing(v); if (visible) spawnWave(v); }
       state.beatCb && state.beatCb(v);
       if (beat % 8 === 0) pat = (pat + 1) % PATTERNS.length;   // new plate mode every 2 bars
     }
@@ -401,9 +420,19 @@ export function createSpeaker(canvas) {
     if (state.field > .01) stepField(dt, ex);
     fMat.uniforms.uA.value = state.field;
     field.visible = state.field > .01;
-    title.material.opacity = state.title;
-    title.visible = state.title > .01;
-    title.position.set(-state.mouse.x * .12, (title.userData.baseY || 0) + (1 - state.title) * .8 - state.mouse.y * .06, -1.3);
+    // headline: depth parallax, slides in with state.title, flies apart with state.out
+    const o = state.out, ti = state.title;
+    for (const [m, dir, par] of [[wMove, -1, -.12], [wAir, 1, .35]]) {
+      const b = m.userData.base; if (!b) continue;
+      m.position.set(
+        b.x + state.mouse.x * par + dir * o * b.vw * .7 + dir * (1 - ti) * b.vw * .25,
+        b.y - state.mouse.y * par * .6 + Math.sin(t * .6 + dir) * .02,
+        b.z + (dir > 0 ? o * 2.5 : -o * 4));
+      m.rotation.set(0, -dir * o * .6, dir * o * .08);
+      m.material.opacity = ti * (1 - o);
+      m.visible = m.material.opacity > .01;
+    }
+    wAir.scale.y = wAir.scale.x * (1 + ex * .04);
 
     // x-ray lens: opens when the cursor is over the speaker (not while exploded)
     const w = canvas.clientWidth, h = canvas.clientHeight;
@@ -416,6 +445,16 @@ export function createSpeaker(canvas) {
     const targetR = state.xrayActive ? Math.min(150, rad * .55) * DPR : 0;
     xray.uR.value += (targetR - xray.uR.value) * .14;
     xray.uMouse.value.set(mx * DPR, (h - my) * DPR);
+
+    // shockwaves from the speaker centre, liquid trail behind the cursor
+    if (state.audioDriven) { if (state.level > .55 && lastLvl <= .55) spawnWave(Math.min(1, state.level * 1.2)); lastLvl = state.level; }
+    const wk = state.waves * (1 - state.explode);
+    const U = finish.uniforms;
+    U.uC.value.set(cx / w, 1 - cy / h);
+    waves.forEach((wv, i) => { wv[0] += dt * .75; U.uWR.value.setComponent(i, wv[0]); U.uWA.value.setComponent(i, wv[1] * wk * Math.max(0, 1 - wv[0] / 1.1)); });
+    mvx += ((mx - pmx) / w * 6 - mvx) * .18; mvy += (-(my - pmy) / h * 6 - mvy) * .18; pmx = mx; pmy = my;
+    U.uM.value.set(mx / w, 1 - my / h);
+    U.uMV.value.set(THREE.MathUtils.clamp(mvx, -1, 1) * wk, THREE.MathUtils.clamp(mvy, -1, 1) * wk);
 
     composer.render(dt);
   }

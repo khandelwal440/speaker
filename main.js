@@ -31,23 +31,67 @@ addEventListener('scroll', () => $('#nav').classList.toggle('scrolled', scrollY 
 const sp = createSpeaker($('#stage'));
 const S = sp.state;
 const P = S.pose;
-const heroPose = () => mobile() ? { x: 0, y: 1.3, s: .5, rx: -.22, ry: .5 } : { x: 0, y: -.04, s: 1.0, rx: -.26, ry: .5 };
-const anatPose = () => mobile() ? { x: -.3, y: .7, s: .5, rx: -.2, ry: .9 } : { x: 1.25, y: .05, s: .8, rx: -.22, ry: .92 };
-Object.assign(P, heroPose());
-
 addEventListener('pointermove', e => { S.mouse.x = e.clientX / innerWidth * 2 - 1; S.mouse.y = e.clientY / innerHeight * 2 - 1; }, { passive: true });
 
-// hero -> anatomy pose blend, then explode while the anatomy section is pinned
+/* ---- scene pose engine (same idea as the Cosmos site): every [data-pose] block is a
+   keyframe "x,y,scale,rotX,rotY"; the speaker holds, then travels to the next one as you scroll ---- */
+const clamp01 = v => Math.min(1, Math.max(0, v));
+const smooth = t => t * t * (3 - 2 * t);
+const parsePose = str => { const [x, y, s_, rx, ry] = str.split(',').map(Number); return { x, y, s: s_, rx, ry }; };
+const scenes = $$('[data-pose]').map(el => ({ el, d: parsePose(el.dataset.pose), m: parsePose(el.dataset.poseM || el.dataset.pose), hold: el.dataset.hold !== undefined ? +el.dataset.hold : .5 }));
+const contactEl = $('#contact'), warpEl = $('#warp');
+const FINALE = { d: { x: 0, y: .05, s: .95, rx: -.18, ry: 6.75 }, m: { x: 0, y: 1.25, s: .5, rx: -.18, ry: 6.75 } };
+const pose = { x: 0, y: 0, s: 1, rx: 0, ry: 0 };
+const topOf = el => el.getBoundingClientRect().top + scrollY;
+function scrollPose() {
+  const vh = innerHeight, c = scrollY + vh / 2, mob = mobile();
+  const pick = sc => mob ? sc.m : sc.d;
+  let i = scenes.findIndex(sc => { const t0 = topOf(sc.el); return c >= t0 && c < t0 + sc.el.offsetHeight; });
+  if (i < 0) i = c < topOf(scenes[0].el) ? 0 : scenes.length - 1;
+  const cur = scenes[i], next = scenes[Math.min(i + 1, scenes.length - 1)];
+  const t = clamp01((c - topOf(cur.el)) / cur.el.offsetHeight);
+  const m = cur.hold >= 1 ? 0 : smooth(clamp01((t - cur.hold) / (1 - cur.hold)));
+  const A = pick(cur), B = pick(next);
+  for (const k in A) pose[k] = A[k] + (B[k] - A[k]) * m;
+  // finale: the speaker rises back up behind the contact section
+  const cr = contactEl.getBoundingClientRect();
+  if (cr.top < vh) {
+    const k = smooth(clamp01((vh - cr.top) / (vh * .9))), C = mob ? FINALE.m : FINALE.d;
+    Object.assign(pose, { x: C.x, y: C.y - (1 - k) * 4, s: C.s, rx: C.rx, ry: C.ry - (1 - k) * 2 });
+  }
+  const show = scrollY < topOf(warpEl) + 10 || cr.top < vh;
+  if (show !== scrollPose.vis) { scrollPose.vis = show; sp.setVisible(show); }
+}
+const intro = { k: 0 };          // 0 = behind the gate (small, turned away), 1 = following the scroll
+gsap.ticker.add(() => {
+  scrollPose();
+  const k = intro.k;
+  P.x = pose.x; P.y = pose.y; P.rx = pose.rx;
+  P.s = pose.s * (.55 + .45 * k); P.ry = pose.ry - (1 - k) * 2.6;
+});
+
 const blend = { h: 0, e: 0 };
 function applyPose() {
-  const a = heroPose(), b = anatPose();
-  for (const k in a) P[k] = a[k] + (b[k] - a[k]) * blend.h;
   S.explode = blend.e;
-  if (introDone) S.title = gsap.utils.clamp(0, 1, 1 - blend.h * 1.7);
+  S.out = gsap.utils.clamp(0, 1, blend.h * 1.4);
+  S.waves = 1 - blend.h * .85;
   S.field = 1 - blend.e * .7;
 }
 let introDone = false;
-ScrollTrigger.create({ trigger: '#hero', start: 'top top', end: 'bottom top', scrub: true, onUpdate: s => { blend.h = s.progress; applyPose(); } });
+ScrollTrigger.create({ trigger: '#hero', start: 'top top', end: 'bottom top', scrub: true, onUpdate: sc => { blend.h = sc.progress; applyPose(); } });
+
+/* statement section: the two giant lines slide in from opposite sides, captions step through */
+const stLines = $$('.state-big .ln'), stCaps = $$('.state-cap li');
+ScrollTrigger.create({
+  trigger: '#statement', start: 'top bottom', end: 'bottom top', scrub: true,
+  onUpdate: sc => {
+    const p = sc.progress;
+    gsap.set(stLines[0], { xPercent: (1 - p * 2) * 40 });
+    gsap.set(stLines[1], { xPercent: -(1 - p * 2) * 40 });
+    const i = Math.min(3, Math.max(0, Math.floor((p - .2) / .6 * 4)));
+    stCaps.forEach((li, k) => li.classList.toggle('on', k === i));
+  },
+});
 const steps = $$('.anatomy-steps li');
 ScrollTrigger.create({
   trigger: '#anatomy', start: 'top top', end: 'bottom bottom', scrub: true,
@@ -61,9 +105,6 @@ ScrollTrigger.create({
     steps.forEach((li, k) => li.classList.toggle('on', k === i));
   },
 });
-// stop rendering once the solid sections cover the canvas
-ScrollTrigger.create({ trigger: '#warp', start: 'top top', onEnter: () => sp.setVisible(false), onLeaveBack: () => sp.setVisible(true) });
-addEventListener('resize', applyPose);
 
 // part labels that follow the exploded parts
 const labelsEl = $('#labels');
@@ -180,9 +221,8 @@ const ready = Promise.all([document.fonts.ready, new Promise(r => setTimeout(r, 
 gsap.to(prog, { v: 90, duration: 1.2, ease: 'power2.out', onUpdate: () => pct.textContent = prog.v | 0 });
 // behind the gate: speaker small and turned away, headline hidden
 S.title = 0; S.xrayAllowed = false;
-const heroBits = $$('.hero .eyebrow, .hero-xray, .hero .lede, .hero .cta-row, .hero-stats > div, .hero-hint, .hero-meter');
+const heroBits = $$('.hero-frame i, .hero .eyebrow, .hero-xray, .hero-readout, .hero .lede, .hero .cta-row, .hero-stats > div, .hero-hint, .hero-meter');
 gsap.set(heroBits, { y: 30, opacity: 0 });
-Object.assign(P, { s: P.s * .55, ry: P.ry - 2.6 });
 lenis.stop();
 ready.then(() => gsap.to(prog, {
   v: 100, duration: .3, onUpdate: () => pct.textContent = prog.v | 0,
@@ -192,8 +232,7 @@ $$('[data-enter]').forEach(b => b.addEventListener('click', () => {
   if (b.dataset.enter === 'sound' && $('#soundBtn').getAttribute('aria-pressed') !== 'true') $('#soundBtn').click();
   $('#loader').classList.add('done');
   lenis.start();
-  const target = heroPose();
-  gsap.to(P, { s: target.s, ry: target.ry, duration: 2.4, ease: 'expo.out' });
+  gsap.to(intro, { k: 1, duration: 2.4, ease: 'expo.out' });
   gsap.to(S, { title: 1, duration: 1.8, delay: .35, ease: 'power2.out', onComplete: () => { introDone = true; S.xrayAllowed = true; } });
   gsap.to(heroBits, { y: 0, opacity: 1, duration: 1, ease: 'expo.out', stagger: .08, delay: .5 });
   $$('[data-count]').forEach(el => {
@@ -328,7 +367,7 @@ $$('.pbar').forEach(row => {
 });
 
 /* ---------------- contact particle sphere ---------------- */
-initSphere($('#sphere'));
+
 
 /* ---------------- warp tunnel ---------------- */
 const warp = initWarp($('#warpCanvas'));
