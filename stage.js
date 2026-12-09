@@ -22,12 +22,13 @@ export function stage(canvas, { fov = 35, dpr = 1.5, alpha = true } = {}) {
   };
   new ResizeObserver(resize).observe(canvas);
   const clock = new THREE.Clock();
+  let draw = () => renderer.render(scene, camera);
   (function loop() {
     requestAnimationFrame(loop);
     const dt = Math.min(clock.getDelta(), .05);
     if (!on) return;
     for (const f of frames) f(dt, clock.elapsedTime);
-    renderer.render(scene, camera);
+    draw();
   })();
-  return { renderer, scene, camera, onFrame: f => frames.push(f), onResize: f => { resizers.push(f); resize(); }, isOn: () => on };
+  return { renderer, scene, camera, onFrame: f => frames.push(f), onResize: f => { resizers.push(f); resize(); }, isOn: () => on, setDraw: f => { draw = f; } };
 }

@@ -7,7 +7,7 @@
 <meta name="description" content="Professional loudspeaker drivers, compression drivers, amplifiers, processors and microphones from Vortech Audio and Turbosonic Pro Speakers — by SR Company, India.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;600;800&family=Manrope:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@200..900&family=Manrope:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
 <script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script>
 <script src="https://unpkg.com/gsap@3.12.5/dist/gsap.min.js" defer></script>
@@ -38,6 +38,7 @@
   </a>
   <nav class="nav-links">
     <a href="#anatomy">Engineering</a>
+    <a href="#showcase">3D</a>
     <a href="#brands">Brands</a>
     <a href="#catalog">Products</a>
     <a href="#power">Amplifiers</a>
@@ -87,43 +88,92 @@
     </div>
   </section>
 
-  <!-- BRANDS -->
-  <section class="brands" id="brands">
+  <!-- WARP: fly through the numbers -->
+  <section class="warp" id="warp">
+    <div class="warp-pin">
+      <canvas id="warpCanvas" aria-hidden="true"></canvas>
+      <div class="warp-hud">
+        <p class="eyebrow">By the numbers</p>
+        <div class="warp-db"><b id="warpDb">0</b><small>dB SPL</small></div>
+        <div class="warp-bar"><i id="warpBar"></i></div>
+      </div>
+      <ul class="vh">
+        <li>Woofers up to 21 inch</li><li>4000 W peak, SP 21 4000</li><li>128 dB Marcos compression drivers</li><li>9700 W per channel, PA 16000</li>
+      </ul>
+      <p class="warp-hint">Keep scrolling · fly through</p>
+    </div>
+  </section>
+
+  <!-- SHOWCASE: 3D products -->
+  <section class="show" id="showcase">
+    <div class="show-pin">
+      <canvas id="showCanvas" aria-label="3D product model, drag to spin"></canvas>
+      <div class="show-copy">
+        <p class="eyebrow">The full chain</p>
+        <div class="show-items" id="showItems"></div>
+      </div>
+      <div class="show-prog" id="showProg"><i></i><i></i><i></i></div>
+      <p class="show-drag">← Drag to spin →</p>
+    </div>
+  </section>
+
+  <!-- BRANDS: stacking cards -->
+  <section class="stack" id="brands">
     <div class="section-head">
       <p class="eyebrow">Our brands</p>
       <h2 class="split">Two brands, <em>one standard.</em></h2>
     </div>
-    <div class="brand-cards">
-      <article class="brand-card tilt">
-        <img src="assets/p/logo-vortech.webp" alt="Vortech Audio" class="brand-logo">
-        <p>Woofers, compression drivers, amplifiers, a 2-in/6-out processor and stage microphones.</p>
-        <ul class="series">
-          <li><b>Lexus</b> 10" to 21" woofers</li>
-          <li><b>Marcos</b> compression drivers up to 128 dB</li>
-          <li><b>VT</b> Class TD &amp; Class H amplifiers</li>
-          <li><b>VT 260</b> processor · <b>VT-6xx</b> microphones</li>
-        </ul>
-        <a href="#catalog" data-brand="Vortech" class="link-arrow">View Vortech →</a>
+    <div class="stack-cards">
+      <article class="scard">
+        <div class="scard-txt">
+          <span class="scard-n">01 / 04</span>
+          <img src="assets/p/logo-vortech.webp" alt="Vortech Audio" class="brand-logo">
+          <h3>Vortech <em>Audio</em></h3>
+          <p>Woofers, compression drivers, amplifiers, a 2-in/6-out processor and stage microphones.</p>
+          <ul class="series"><li><b>Lexus</b> 10" to 21" woofers</li><li><b>Marcos</b> compression drivers up to 128 dB</li><li><b>VT</b> Class TD &amp; Class H amplifiers</li></ul>
+          <a href="#catalog" data-brand="Vortech" class="link-arrow">View Vortech →</a>
+        </div>
+        <div class="scard-img"><img src="assets/p/21-lx3600.webp" alt="Vortech 21 LX 3600 woofer" loading="lazy"><span class="scard-big">21"</span></div>
       </article>
-      <article class="brand-card tilt">
-        <img src="assets/p/logo-turbosonic.webp" alt="Turbosonic Pro Speakers" class="brand-logo">
-        <p>Pro speakers for every band, from neodymium mids to 21" subwoofers and 4-channel Class D power.</p>
-        <ul class="series">
-          <li><b>Magnor</b> ND, J, MB, U, C, E &amp; SP drivers</li>
-          <li><b>Cdi7402</b> compression driver</li>
-          <li><b>G Series</b> &amp; <b>Dynor</b> Class D amplifiers</li>
-          <li><b>PA 16000</b> 2 × 9700 W Class TD</li>
-        </ul>
-        <a href="#catalog" data-brand="Turbosonic" class="link-arrow">View Turbosonic →</a>
+      <article class="scard">
+        <div class="scard-txt">
+          <span class="scard-n">02 / 04</span>
+          <img src="assets/p/logo-turbosonic.webp" alt="Turbosonic Pro Speakers" class="brand-logo">
+          <h3>Turbosonic <em>Pro</em></h3>
+          <p>Pro speakers for every band, from neodymium mids to 21" subwoofers and 4-channel Class D power.</p>
+          <ul class="series"><li><b>Magnor</b> ND, J, MB, U, C, E &amp; SP drivers</li><li><b>Cdi7402</b> compression driver</li><li><b>G Series</b> &amp; <b>Dynor</b> Class D</li></ul>
+          <a href="#catalog" data-brand="Turbosonic" class="link-arrow">View Turbosonic →</a>
+        </div>
+        <div class="scard-img"><img src="assets/p/sp21-4000.webp" alt="Turbosonic SP 21 4000 woofer" loading="lazy"><span class="scard-big">4000W</span></div>
+      </article>
+      <article class="scard">
+        <div class="scard-txt">
+          <span class="scard-n">03 / 04</span>
+          <h3>Power &amp; <em>processing</em></h3>
+          <p>From 4-channel Class D to the PA 16000 at 2 × 9700 W, plus the VT 260 2-in/6-out processor to tune the whole rig.</p>
+          <ul class="series"><li><b>PA 16000</b> 2 × 9700 W Class TD</li><li><b>VT 12002</b> Class H</li><li><b>VT 260</b> processor</li></ul>
+          <a href="#catalog" data-cat="amps" class="link-arrow">View amplifiers →</a>
+        </div>
+        <div class="scard-img"><img src="assets/p/pa-16000.webp" alt="Turbosonic PA 16000 amplifier" loading="lazy"><span class="scard-big">9700W</span></div>
+      </article>
+      <article class="scard">
+        <div class="scard-txt">
+          <span class="scard-n">04 / 04</span>
+          <h3>Made for <em>the stage</em></h3>
+          <p>Vortech VT-6xx microphones voiced for Indian stages: bass-special dhol and tabla mics, and vocal mics for male and female voices.</p>
+          <ul class="series"><li><b>VT-630</b> dhol, dholak, drum</li><li><b>VT-635 S</b> tabla</li><li><b>VT-660</b> live singing</li></ul>
+          <a href="#catalog" data-cat="mics" class="link-arrow">View microphones →</a>
+        </div>
+        <div class="scard-img"><img src="assets/p/vt-635s.webp" alt="Vortech VT-635 S microphone" loading="lazy"><span class="scard-big">LIVE</span></div>
       </article>
     </div>
   </section>
 
-  <!-- CATALOG -->
+  <!-- CATALOG: index list with a distorted hover image -->
   <section class="catalog" id="catalog">
     <div class="section-head row">
       <div>
-        <p class="eyebrow">Catalogue</p>
+        <p class="eyebrow">Catalogue · <span id="catCount">40</span> products</p>
         <h2 class="split">Pick your <em>sound.</em></h2>
       </div>
       <div class="filters">
@@ -131,8 +181,9 @@
         <div class="tabs small" id="brandTabs" role="tablist"></div>
       </div>
     </div>
-    <div class="grid" id="grid"></div>
+    <div class="index" id="grid"></div>
   </section>
+  <canvas id="hoverGL" aria-hidden="true"></canvas>
 
   <!-- POWER -->
   <section class="power" id="power">
@@ -147,11 +198,11 @@
     </div>
   </section>
 
-  <!-- CONTACT -->
+  <!-- CONTACT: giant reactive type -->
   <section class="contact" id="contact">
     <div class="contact-wave" aria-hidden="true"><canvas id="sphere"></canvas></div>
     <p class="eyebrow">Dealers · Installers · Sound rental</p>
-    <h2 class="split">Let's make it <em>loud.</em></h2>
+    <h2 class="mega" id="mega" aria-label="Let's make it loud"><span>LET'S MAKE</span><span>IT <em>LOUD</em></span></h2>
     <p class="sub">Call or WhatsApp for prices, dealer rates and stock.</p>
     <div class="contact-row">
       <a class="phone magnetic" href="tel:+917020118158"><small>Call</small>70201 18158</a>

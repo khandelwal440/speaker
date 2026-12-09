@@ -3,6 +3,9 @@ import { PRODUCTS, CATS, CONTACT } from './data.js';
 import { bus } from './stage.js';
 import { initRack } from './rack.js';
 import { initSphere } from './sphere.js';
+import { initWarp } from './warp.js';
+import { initShowcase } from './showcase.js';
+import { initHover } from './hover.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -59,7 +62,7 @@ ScrollTrigger.create({
   },
 });
 // stop rendering once the solid sections cover the canvas
-ScrollTrigger.create({ trigger: '#brands', start: 'top top', onEnter: () => sp.setVisible(false), onLeaveBack: () => sp.setVisible(true) });
+ScrollTrigger.create({ trigger: '#warp', start: 'top top', onEnter: () => sp.setVisible(false), onLeaveBack: () => sp.setVisible(true) });
 addEventListener('resize', applyPose);
 
 // part labels that follow the exploded parts
@@ -205,7 +208,7 @@ $$('section:not(.hero) .split').forEach(el => {
   gsap.set(words, { yPercent: 110 });
   ScrollTrigger.create({ trigger: el, start: 'top 85%', once: true, onEnter: () => gsap.to(words, { yPercent: 0, rotate: 0, duration: 1.1, ease: 'expo.out', stagger: .06 }) });
 });
-gsap.utils.toArray('.brand-card, .sub, .contact-row, .contact .cta-row').forEach(el =>
+gsap.utils.toArray('.sub, .contact-row, .contact .cta-row').forEach(el =>
   gsap.from(el, { y: 50, opacity: 0, duration: 1.1, ease: 'expo.out', scrollTrigger: { trigger: el, start: 'top 88%', once: true } }));
 
 /* ---------------- tilt ---------------- */
@@ -232,18 +235,32 @@ const serLine = p => {
 };
 grid.innerHTML = PRODUCTS.map(p => {
   const h = headline(p);
-  const chips = p.specs.filter(s => s[0] !== 'Power' && s[0] !== 'Circuit').slice(0, 3).map(s => `<span>${s[1]}</span>`).join('');
-  const circuit = p.specs.find(s => s[0] === 'Circuit');
-  return `<article class="card${p.tall ? ' tall' : ''}" data-key="${keyOf(p)}" data-cat="${p.cat}" data-brand="${p.brand}" tabindex="0">
-    <div class="card-img"><img src="assets/p/${p.id}.webp" alt="${p.brand} ${p.name}" loading="lazy">
-      <span class="card-badge ${p.brand.toLowerCase()}">${p.brand}</span>
-      ${h ? `<div class="card-watt">${h[0]}<small>${h[1]}</small></div>` : ''}
-    </div>
-    <div class="card-body"><h3>${p.name}</h3><p class="ser">${serLine(p)}</p><div class="chips">${chips}${circuit ? `<span>${circuit[1]}</span>` : ''}</div></div>
-  </article>`;
+  return `<div class="row" role="button" data-key="${keyOf(p)}" data-cat="${p.cat}" data-brand="${p.brand}" data-img="assets/p/${p.id}.webp" tabindex="0">
+    <span class="r-n"></span><img class="r-thumb" src="assets/p/${p.id}.webp" alt="" loading="lazy">
+    <span class="r-name">${p.name}</span><span class="r-ser">${p.brand} · ${serLine(p)}</span>
+    <span class="r-val">${h ? `${h[0]}<small>${h[1] === 'watts' ? 'W' : 'W/ch'}</small>` : `<small>${p.cat === 'mics' ? 'MIC' : 'DSP'}</small>`}</span><span class="r-arrow">→</span>
+  </div>`;
 }).join('');
-const cards = $$('.card', grid);
-cards.forEach(c => tilt(c, 10));
+const cards = $$('.row', grid);
+const hover = initHover($('#hoverGL'));
+cards.forEach(c => {
+  c.addEventListener('pointerenter', () => hover.set(c.dataset.img));
+  c.addEventListener('pointerleave', () => hover.set(null));
+});
+// rows slide under a still mouse while scrolling: re-check what is under the pointer
+let hpx = -1, hpy = -1;
+addEventListener('pointermove', e => { hpx = e.clientX; hpy = e.clientY; }, { passive: true });
+lenis.on('scroll', () => {
+  const el = hpx < 0 ? null : document.elementFromPoint(hpx, hpy);
+  const r = el && el.closest('.row');
+  hover.set(r && !modal.classList.contains('open') ? r.dataset.img : null);
+});
+function numberRows() {
+  let n = 0;
+  cards.forEach(c => { if (!c.classList.contains('hide')) $('.r-n', c).textContent = String(++n).padStart(2, '0'); });
+  $('#catCount').textContent = n;
+}
+numberRows();
 
 const count = (cat, brand) => PRODUCTS.filter(p => (cat === 'all' || p.cat === cat) && (brand === 'all' || p.brand === brand)).length;
 function renderTabs() {
@@ -257,14 +274,17 @@ function applyFilter() {
     const ok = (filt.cat === 'all' || c.dataset.cat === filt.cat) && (filt.brand === 'all' || c.dataset.brand === filt.brand);
     c.classList.toggle('hide', !ok); if (ok) shown.push(c);
   });
-  gsap.fromTo(shown, { y: 40, opacity: 0, rotateX: -12 }, { y: 0, opacity: 1, rotateX: 0, duration: .8, ease: 'expo.out', stagger: .03, overwrite: true });
+  numberRows();
+  gsap.fromTo(shown, { opacity: 0, rotateX: -80, transformPerspective: 800, transformOrigin: '50% 0%' }, { opacity: 1, rotateX: 0, duration: .9, ease: 'expo.out', stagger: .025, overwrite: true });
   ScrollTrigger.refresh();
 }
 $('#catTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { filt.cat = b.dataset.cat; applyFilter(); } });
 $('#brandTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { filt.brand = b.dataset.brand; applyFilter(); } });
-$$('.brand-card [data-brand]').forEach(a => a.addEventListener('click', () => { filt.brand = a.dataset.brand; filt.cat = 'all'; applyFilter(); }));
+$$('.scard [data-brand], .scard [data-cat]').forEach(a => a.addEventListener('click', () => {
+  filt.brand = a.dataset.brand || 'all'; filt.cat = a.dataset.cat || 'all'; applyFilter();
+}));
 renderTabs();
-ScrollTrigger.batch(cards, { start: 'top 92%', once: true, onEnter: b => gsap.from(b, { y: 60, opacity: 0, rotateX: -15, duration: 1, ease: 'expo.out', stagger: .06 }) });
+ScrollTrigger.batch(cards, { start: 'top 95%', once: true, onEnter: b => gsap.from(b, { opacity: 0, rotateX: -80, transformPerspective: 800, transformOrigin: '50% 0%', duration: 1, ease: 'expo.out', stagger: .05 }) });
 
 /* ---------------- modal ---------------- */
 const modal = $('#modal');
@@ -279,8 +299,8 @@ function openModal(key) {
   $('.modal-x').focus();
 }
 function closeModal() { modal.classList.remove('open'); modal.setAttribute('aria-hidden', 'true'); lenis.start(); }
-grid.addEventListener('click', e => { const c = e.target.closest('.card'); if (c) openModal(c.dataset.key); });
-grid.addEventListener('keydown', e => { if (e.key === 'Enter') { const c = e.target.closest('.card'); if (c) openModal(c.dataset.key); } });
+grid.addEventListener('click', e => { const c = e.target.closest('.row'); if (c) { hover.set(null); openModal(c.dataset.key); } });
+grid.addEventListener('keydown', e => { if (e.key === 'Enter') { const c = e.target.closest('.row'); if (c) openModal(c.dataset.key); } });
 modal.addEventListener('click', e => { if (e.target.closest('[data-close]')) closeModal(); });
 addEventListener('keydown', e => { if (e.key === 'Escape' && modal.classList.contains('open')) closeModal(); });
 
@@ -310,11 +330,91 @@ $$('.pbar').forEach(row => {
 /* ---------------- contact particle sphere ---------------- */
 initSphere($('#sphere'));
 
+/* ---------------- warp tunnel ---------------- */
+const warp = initWarp($('#warpCanvas'));
+const warpDb = $('#warpDb'), warpBar = $('#warpBar');
+ScrollTrigger.create({
+  trigger: '#warp', start: 'top top', end: 'bottom bottom', scrub: true,
+  onUpdate: s => { warp.p = s.progress; warpDb.textContent = Math.round(s.progress * 128); warpBar.style.transform = `scaleX(${s.progress})`; },
+});
+addEventListener('pointermove', e => { warp.mx = e.clientX / innerWidth * 2 - 1; warp.my = e.clientY / innerHeight * 2 - 1; }, { passive: true });
+
+/* ---------------- 3D product showcase ---------------- */
+const SHOW = ['m-500', 'vt-660', 'vt-260'].map(k => PRODUCTS.find(p => keyOf(p) === k));
+$('#showItems').innerHTML = SHOW.map((p, i) => `<article class="show-item" data-i="${i}">
+  <span class="show-n">0${i + 1} / 03</span>
+  <h3>${p.name}</h3>
+  <p class="show-ser">${p.brand} · ${serLine(p)}</p>
+  <dl>${p.specs.slice(0, 4).map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>
+  <button class="link-arrow" data-open="${keyOf(p)}">Full specs &amp; price →</button>
+</article>`).join('');
+$('#showItems').addEventListener('click', e => { const b = e.target.closest('[data-open]'); if (b) openModal(b.dataset.open); });
+const show = initShowcase($('#showCanvas'));
+const showItems = $$('.show-item'), showProg = $$('#showProg i');
+ScrollTrigger.create({
+  trigger: '#showcase', start: 'top top', end: 'bottom bottom', scrub: .6,
+  onUpdate: s => {
+    show.p = s.progress;
+    const i = Math.min(2, Math.floor(s.progress * 3));
+    showItems.forEach((el, k) => el.classList.toggle('on', k === i));
+    showProg.forEach((el, k) => el.classList.toggle('on', k === i));
+  },
+});
+showItems[0].classList.add('on'); showProg[0].classList.add('on');
+addEventListener('pointermove', e => { show.mx = e.clientX / innerWidth * 2 - 1; show.my = e.clientY / innerHeight * 2 - 1; }, { passive: true });
+
+/* ---------------- stacking brand cards ---------------- */
+const scards = $$('.scard');
+scards.forEach((c, i) => {
+  const next = scards[i + 1]; if (!next) return;
+  gsap.to(c, {
+    scale: .9 - (scards.length - i) * .01, rotateX: 12, filter: 'brightness(.45)', transformPerspective: 1400, ease: 'none',
+    scrollTrigger: { trigger: next, start: 'top 95%', end: 'top 15%', scrub: true },
+  });
+});
+scards.forEach(c => {
+  const img = $('.scard-img img', c), big = $('.scard-big', c);
+  gsap.fromTo(img, { rotateY: -35, rotateZ: -8, scale: .7, transformPerspective: 900 }, { rotateY: 15, rotateZ: 4, scale: 1.05, ease: 'none', scrollTrigger: { trigger: c, start: 'top bottom', end: 'bottom top', scrub: true } });
+  gsap.fromTo(big, { xPercent: 30 }, { xPercent: -20, ease: 'none', scrollTrigger: { trigger: c, start: 'top bottom', end: 'bottom top', scrub: true } });
+});
+
+/* ---------------- mega contact type: letters react to the cursor and the kick ---------------- */
+const chars = [];
+$$('#mega > span').forEach(line => {
+  const walk = node => [...node.childNodes].forEach(n => {
+    if (n.nodeType === 3) {
+      const frag = document.createDocumentFragment();
+      [...n.textContent].forEach(ch => {
+        if (ch === ' ') return frag.append(' ');
+        const s = document.createElement('span'); s.className = 'ch'; s.textContent = ch; s.setAttribute('aria-hidden', 'true'); frag.append(s); chars.push(s);
+      });
+      n.replaceWith(frag);
+    } else walk(n);
+  });
+  walk(line);
+});
+let megaOn = false, mgx = -9999, mgy = -9999;
+ScrollTrigger.create({ trigger: '#mega', start: 'top bottom', end: 'bottom top', onToggle: s => { megaOn = s.isActive; } });
+addEventListener('pointermove', e => { mgx = e.clientX; mgy = e.clientY; }, { passive: true });
+gsap.from(chars, { yPercent: 120, rotateX: -90, opacity: 0, transformPerspective: 600, stagger: .03, duration: 1.2, ease: 'expo.out', scrollTrigger: { trigger: '#mega', start: 'top 80%', once: true } });
+gsap.ticker.add(() => {
+  if (!megaOn) return;
+  const env = bus.env;
+  for (const c of chars) {
+    const r = c.getBoundingClientRect();
+    const d = Math.hypot(r.left + r.width / 2 - mgx, r.top + r.height / 2 - mgy);
+    const k = Math.max(0, 1 - d / 320);
+    c.style.setProperty('--w', Math.round(200 + 700 * (1 - k * .9) * (1 - env * .15)));
+    c.style.transform = `scaleY(${1 + k * .35 + env * .12})`;
+    c.style.color = k > .45 ? 'var(--orange)' : '';
+  }
+});
+
 /* ---------------- cursor + magnetic ---------------- */
 const cur = $('#cursor');
 const cx = gsap.quickTo(cur, 'x', { duration: .35, ease: 'power3' }), cy = gsap.quickTo(cur, 'y', { duration: .35, ease: 'power3' });
 addEventListener('pointermove', e => { cx(e.clientX); cy(e.clientY); }, { passive: true });
-document.addEventListener('pointerover', e => cur.classList.toggle('big', !!e.target.closest('a, button, .card')));
+document.addEventListener('pointerover', e => cur.classList.toggle('big', !!e.target.closest('a, button, .row')));
 gsap.ticker.add(() => cur.classList.toggle('xray', S.xrayActive));
 $$('.magnetic').forEach(el => {
   el.addEventListener('pointermove', e => { const r = el.getBoundingClientRect(); gsap.to(el, { x: (e.clientX - r.left - r.width / 2) * .3, y: (e.clientY - r.top - r.height / 2) * .4, duration: .4 }); });
