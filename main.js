@@ -89,6 +89,9 @@ ScrollTrigger.create({
     gsap.set(stLines[1], { opacity: clamp01(p * 4 - 1.1), y: (1 - clamp01(p * 4 - 1.1)) * 30 });
     const i = Math.min(3, Math.max(0, Math.floor((p - .2) / .6 * 4)));
     stCaps.forEach((li, k) => li.classList.toggle('on', k === i));
+    // fade the whole pinned layer out before the next section slides in under it
+    const out = clamp01((p - .7) / .08);
+    gsap.set('.state-pin', { opacity: 1 - out, y: -out * 40 });
   },
 });
 const steps = $$('.anatomy-steps li');
