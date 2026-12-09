@@ -40,7 +40,7 @@ const smooth = t => t * t * (3 - 2 * t);
 const parsePose = str => { const [x, y, s_, rx, ry] = str.split(',').map(Number); return { x, y, s: s_, rx, ry }; };
 const scenes = $$('[data-pose]').map(el => ({ el, d: parsePose(el.dataset.pose), m: parsePose(el.dataset.poseM || el.dataset.pose), hold: el.dataset.hold !== undefined ? +el.dataset.hold : .5 }));
 const contactEl = $('#contact'), warpEl = $('#warp');
-const FINALE = { d: { x: 0, y: .05, s: .95, rx: -.18, ry: 6.75 }, m: { x: 0, y: 1.25, s: .5, rx: -.18, ry: 6.75 } };
+const FINALE = { d: { x: 2.55, y: -.5, s: .7, rx: -.15, ry: 6.05 }, m: { x: 1.05, y: -2.05, s: .42, rx: -.15, ry: 6.1 } };
 const pose = { x: 0, y: 0, s: 1, rx: 0, ry: 0 };
 const topOf = el => el.getBoundingClientRect().top + scrollY;
 function scrollPose() {
@@ -406,8 +406,8 @@ addEventListener('pointermove', e => { show.mx = e.clientX / innerWidth * 2 - 1;
 const scards = $$('.scard');
 scards.forEach((c, i) => {
   const next = scards[i + 1]; if (!next) return;
-  gsap.to(c, {
-    scale: .9 - (scards.length - i) * .01, rotateX: 12, filter: 'brightness(.45)', transformPerspective: 1400, ease: 'none',
+  gsap.fromTo(c, { scale: 1, rotateX: 0, filter: 'brightness(1) blur(0px)' }, {
+    scale: .9 - (scards.length - i) * .01, rotateX: 12, filter: 'brightness(.93) blur(1px)', transformPerspective: 1400, ease: 'none',
     scrollTrigger: { trigger: next, start: 'top 95%', end: 'top 15%', scrub: true },
   });
 });

@@ -69,25 +69,26 @@ const FinishShader = {
       vec2 d=vUv-.5; float r=dot(d,d);
       vec2 off=d*r*.006+dir/A*abs(push)*.006+uMV*mf*.012;
       vec3 c=vec3(texture2D(tDiffuse,uv+off).r,texture2D(tDiffuse,uv).g,texture2D(tDiffuse,uv-off).b);
-      c+=vec3(1.,.42,.1)*max(push,0.)*.05;
-      c*=1.-smoothstep(.18,.75,r)*.55;
-      c+=(h(vUv*uRes+fract(uTime*7.))-.5)*.018;
-      gl_FragColor=vec4(c,1.);
+      c+=vec3(1.,.42,.1)*max(push,0.)*.05*texture2D(tDiffuse,uv).a;
+      float al=max(max(texture2D(tDiffuse,uv+off).a,texture2D(tDiffuse,uv).a),texture2D(tDiffuse,uv-off).a);
+      c*=1.-smoothstep(.25,.8,r)*.12;
+      c+=(h(vUv*uRes+fract(uTime*7.))-.5)*.018*al;
+      gl_FragColor=vec4(c,al);
     }`,
 };
 
 export function createSpeaker(canvas) {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
   const DPR = Math.min(devicePixelRatio, 1.5);
   renderer.setPixelRatio(DPR);
-  renderer.setClearColor(BG, 1);
+  renderer.setClearColor(0x000000, 0);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.0;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(BG);
+  scene.background = null;
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), .03).texture;
 
@@ -234,12 +235,12 @@ export function createSpeaker(canvas) {
   scene.add(driver);
 
   /* ---------- floor shadow, backdrop glow ---------- */
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.ShadowMaterial({ opacity: .55 }));
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.ShadowMaterial({ opacity: .28, color: 0x1a2040 }));
   floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
   const pool = new THREE.Mesh(new THREE.CircleGeometry(2.6, 64), new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uI: { value: .5 } },
     vertexShader: 'varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: 'varying vec2 v;uniform float uI;void main(){float d=distance(v,vec2(.5));gl_FragColor=vec4(1.,.38,.06,1.)*smoothstep(.5,0.,d)*uI*.22;}',
+    fragmentShader: 'varying vec2 v;uniform float uI;void main(){float d=distance(v,vec2(.5));gl_FragColor=vec4(1.,.38,.06,1.)*smoothstep(.5,0.,d)*uI*.12;}',
   }));
   pool.rotation.x = -Math.PI / 2; scene.add(pool);
   const backdrop = new THREE.Mesh(new THREE.PlaneGeometry(26, 14), new THREE.ShaderMaterial({
@@ -250,7 +251,7 @@ export function createSpeaker(canvas) {
       vec3 c=vec3(.0032,.0032,.0036)+vec3(.012,.0115,.011)*g+vec3(.016,.005,.0008)*exp(-dot(d,d)*16.);
       gl_FragColor=vec4(c,1.);}`,
   }));
-  backdrop.position.z = -6; scene.add(backdrop);
+  backdrop.position.z = -6; // light theme: page gradient replaces the studio backdrop
 
   /* ---------- Chladni sand field: particles settle on the nodal lines of a
      vibrating plate, f = cos(nπx)cos(mπy) − cos(mπx)cos(nπy). Kicks shake them. ---------- */
@@ -261,13 +262,13 @@ export function createSpeaker(canvas) {
   fGeo.setAttribute('position', new THREE.BufferAttribute(fpos, 3).setUsage(THREE.DynamicDrawUsage));
   fGeo.setAttribute('aR', new THREE.BufferAttribute(fr, 1));
   const fMat = new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    transparent: true, depthWrite: false,
     uniforms: { uA: { value: 1 }, uPx: { value: DPR } },
     vertexShader: `attribute float aR;uniform float uPx;varying float vR;void main(){vR=aR;
       vec4 mv=modelViewMatrix*vec4(position,1.);gl_PointSize=(1.1+aR*1.9)*uPx*(9./-mv.z);gl_Position=projectionMatrix*mv;}`,
     fragmentShader: `uniform float uA;varying float vR;void main(){float d=length(gl_PointCoord-.5);
-      vec3 c=mix(vec3(1.,.33,.04),vec3(1.,.8,.55),step(.82,vR));
-      gl_FragColor=vec4(c*.55,smoothstep(.5,.05,d)*uA*(.35+vR*.4));}`,
+      vec3 c=mix(vec3(.09,.11,.2),vec3(1.,.36,.05),step(.72,vR));
+      gl_FragColor=vec4(c,smoothstep(.5,.05,d)*uA*(.22+vR*.3));}`,
   });
   const field = new THREE.Points(fGeo, fMat); field.position.z = -2.4; field.frustumCulled = false; scene.add(field);
   const PATTERNS = [[1, 4], [2, 5], [3, 7], [4, 9], [5, 8], [2, 9], [6, 9], [3, 5]];
@@ -303,11 +304,11 @@ export function createSpeaker(canvas) {
       g.textAlign = 'center'; g.textBaseline = 'middle';
       if (solid) {
         const gr = g.createLinearGradient(0, 380 - fs / 2, 0, 380 + fs / 2);
-        gr.addColorStop(0, '#ffffff'); gr.addColorStop(.6, '#ffb27a'); gr.addColorStop(1, '#ff6a13');
+        gr.addColorStop(0, '#12141f'); gr.addColorStop(.55, '#2a2440'); gr.addColorStop(1, '#ff6a13');
         g.fillStyle = gr; g.fillText(text, 1200, 400);
       } else {
-        g.fillStyle = 'rgba(255,106,19,.07)'; g.fillText(text, 1200, 400);
-        g.lineWidth = 7; g.strokeStyle = '#ff7a2a'; g.strokeText(text, 1200, 400);
+        
+        g.lineWidth = 8; g.strokeStyle = '#ff5a00'; g.strokeText(text, 1200, 400);
       }
       tex.needsUpdate = true;
     };
@@ -331,7 +332,7 @@ export function createSpeaker(canvas) {
   composer.setPixelRatio(DPR);
   composer.addPass(new RenderPass(scene, camera));
   const bloom = new UnrealBloomPass(new THREE.Vector2(512, 512), .42, .55, .95);
-  composer.addPass(bloom);
+  composer.addPass(bloom); bloom.enabled = false;
   const finish = new ShaderPass(FinishShader); composer.addPass(finish);
   composer.addPass(new OutputPass());
 
@@ -465,5 +466,5 @@ export function createSpeaker(canvas) {
     tmp.copy(labelAnchors[name]); p.obj.localToWorld(tmp); tmp.project(camera);
     return { x: (tmp.x * .5 + .5) * canvas.clientWidth, y: (-tmp.y * .5 + .5) * canvas.clientHeight };
   }
-  return { state, project, partNames: Object.keys(labelAnchors), setVisible: v => { visible = v; } };
+  return { state, project, partNames: Object.keys(labelAnchors), setVisible: v => { visible = v; canvas.style.visibility = v ? 'visible' : 'hidden'; } };
 }
