@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SR Pro Audio — Vortech Audio &amp; Turbosonic Pro Speakers</title>
+<meta name="description" content="Professional loudspeaker drivers, compression drivers, amplifiers, processors and microphones from Vortech Audio and Turbosonic Pro Speakers — by SR Company, India.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;600;800&family=Manrope:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script>
+<script src="https://unpkg.com/gsap@3.12.5/dist/gsap.min.js" defer></script>
+<script src="https://unpkg.com/gsap@3.12.5/dist/ScrollTrigger.min.js" defer></script>
+<script src="https://unpkg.com/lenis@1.1.13/dist/lenis.min.js" defer></script>
+</head>
+<body>
+
+<div class="loader" id="loader">
+  <div class="loader-ring"><span></span><span></span><span></span></div>
+  <div class="loader-txt">Tuning drivers <b id="loadPct">0</b>%</div>
+</div>
+
+<canvas id="stage" aria-hidden="true"></canvas>
+
+<header class="nav" id="nav">
+  <a href="#top" class="brand" aria-label="SR Pro Audio home">
+    <span class="brand-mark"><i></i><i></i><i></i></span>
+    <span class="brand-name">SR<b>PRO AUDIO</b></span>
+  </a>
+  <nav class="nav-links">
+    <a href="#anatomy">Engineering</a>
+    <a href="#brands">Brands</a>
+    <a href="#spectrum">Frequency</a>
+    <a href="#showroom">Showroom</a>
+    <a href="#catalog">Products</a>
+    <a href="#power">Amplifiers</a>
+    <a href="#contact">Contact</a>
+  </nav>
+  <button class="sound-btn" id="soundBtn" aria-pressed="false" title="Play a bass loop through the 3D speaker">
+    <span class="eq"><i></i><i></i><i></i><i></i></span><span class="sound-label">Sound off</span>
+  </button>
+</header>
+
+<main id="top">
+
+  <!-- HERO -->
+  <section class="hero" id="hero">
+    <div class="hero-copy">
+      <p class="eyebrow"><span class="dot"></span> Professional audio components · India</p>
+      <h1 class="split">Built to <em>move air.</em></h1>
+      <p class="lede">Loudspeaker drivers, compression drivers, amplifiers and microphones from <b>Vortech Audio</b> and <b>Turbosonic Pro Speakers</b>, engineered for DJ rigs, live stages and installs that have to hit hard all night.</p>
+      <div class="cta-row">
+        <a class="btn btn-primary magnetic" href="#catalog">Explore products <span>→</span></a>
+        <a class="btn btn-ghost magnetic" href="#contact">Dealer enquiry</a>
+      </div>
+      <dl class="hero-stats">
+        <div><dt data-count="4000">0</dt><dd>Watts, SP 21 4000 woofer</dd></div>
+        <div><dt data-count="128">0</dt><dd>dB, Marcos compression</dd></div>
+        <div><dt data-count="9700">0</dt><dd>Watts / ch, PA 16000</dd></div>
+      </dl>
+    </div>
+    <div class="hero-hint"><span></span>Scroll to open it up</div>
+    <div class="hero-meter" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  </section>
+
+  <!-- ANATOMY (pinned, explodes the 3D driver) -->
+  <section class="anatomy" id="anatomy">
+    <div class="anatomy-pin">
+      <div class="anatomy-copy">
+        <p class="eyebrow">Inside the driver</p>
+        <h2>Every part <em>pulls its weight.</em></h2>
+        <ol class="anatomy-steps">
+          <li data-step="0"><b>Cone &amp; dust cap</b> Ribbed, curvilinear cone stays rigid at full excursion so the low end lands clean.</li>
+          <li data-step="1"><b>Voice coil</b> Up to 6" coils on the 21" models carry thousands of watts without fading.</li>
+          <li data-step="2"><b>Motor &amp; basket</b> Heavy magnet structure in a cast, vented basket keeps the coil cool and centred.</li>
+        </ol>
+      </div>
+      <div class="labels" id="labels"></div>
+    </div>
+  </section>
+
+  <!-- MARQUEE -->
+  <div class="marquee" aria-hidden="true">
+    <div class="marquee-track">
+      <span>Loudspeaker drivers</span><span>✦</span><span>Compression drivers</span><span>✦</span><span>Power amplifiers</span><span>✦</span><span>Processors</span><span>✦</span><span>Microphones</span><span>✦</span>
+      <span>Loudspeaker drivers</span><span>✦</span><span>Compression drivers</span><span>✦</span><span>Power amplifiers</span><span>✦</span><span>Processors</span><span>✦</span><span>Microphones</span><span>✦</span>
+    </div>
+  </div>
+
+  <!-- SPECTRUM (pinned 3D waterfall) -->
+  <section class="spectrum" id="spectrum">
+    <div class="spec-pin">
+      <canvas id="specCanvas" aria-hidden="true"></canvas>
+      <div class="spec-copy">
+        <p class="eyebrow">Sound you can see</p>
+        <h2 class="split">30 Hz to <em>17 kHz.</em></h2>
+        <p class="spec-note">A live 3D spectrogram. Each row is a slice of time. <button class="inline-sound" data-sound>Turn the sound on</button> and it plays the real signal.</p>
+      </div>
+      <div class="bands">
+        <article class="band on" data-b="0"><small>30 – 800 Hz</small><h3>Sub-bass</h3><p>SP 21 4000 · 21 LX 3600 · 18 LX 2500 · E 2318</p></article>
+        <article class="band" data-b="1"><small>40 – 5000 Hz</small><h3>Bass &amp; mids</h3><p>Magnor ND · U8015 · C15-500 · Lexus 10 / 12 / 15</p></article>
+        <article class="band" data-b="2"><small>500 Hz – 17 kHz</small><h3>Highs</h3><p>Cdi7402 · Marcos M 500 · M 14.30 · M 172 K</p></article>
+      </div>
+      <div class="freq-axis" aria-hidden="true"><span>30 Hz</span><span>100</span><span>500</span><span>2k</span><span>17k</span></div>
+    </div>
+  </section>
+
+  <!-- BRANDS -->
+  <section class="brands" id="brands">
+    <div class="section-head">
+      <p class="eyebrow">Two brands, one standard</p>
+      <h2 class="split">The <em>lineup.</em></h2>
+    </div>
+    <div class="lineup-shot">
+      <img src="assets/p/hero-group.webp" alt="Vortech and Turbosonic woofers and compression drivers" loading="lazy">
+    </div>
+    <div class="brand-cards">
+      <article class="brand-card tilt">
+        <img src="assets/p/logo-vortech.webp" alt="Vortech Audio" class="brand-logo">
+        <p>Woofers, compression drivers, amplifiers, a 2-in/6-out processor and stage microphones.</p>
+        <ul class="series">
+          <li><b>Lexus</b> 10" to 21" woofers</li>
+          <li><b>Marcos</b> compression drivers up to 128 dB</li>
+          <li><b>VT</b> Class TD &amp; Class H amplifiers</li>
+          <li><b>VT 260</b> processor · <b>VT-6xx</b> microphones</li>
+        </ul>
+        <a href="#catalog" data-brand="Vortech" class="link-arrow">View Vortech →</a>
+      </article>
+      <article class="brand-card tilt">
+        <img src="assets/p/logo-turbosonic.webp" alt="Turbosonic Pro Speakers" class="brand-logo">
+        <p>Pro speakers for every band, from neodymium mids to 21" subwoofers and 4-channel Class D power.</p>
+        <ul class="series">
+          <li><b>Magnor</b> ND, J, MB, U, C, E &amp; SP drivers</li>
+          <li><b>Cdi7402</b> compression driver</li>
+          <li><b>G Series</b> &amp; <b>Dynor</b> Class D amplifiers</li>
+          <li><b>PA 16000</b> 2 × 9700 W Class TD</li>
+        </ul>
+        <a href="#catalog" data-brand="Turbosonic" class="link-arrow">View Turbosonic →</a>
+      </article>
+    </div>
+  </section>
+
+  <!-- SHOWROOM (3D ring) -->
+  <section class="showroom" id="showroom">
+    <div class="section-head row">
+      <div>
+        <p class="eyebrow">3D showroom</p>
+        <h2 class="split">Spin the <em>range.</em></h2>
+      </div>
+      <div class="sr-jump" id="srJump"></div>
+    </div>
+    <div class="sr-stage">
+      <canvas id="srCanvas" aria-label="Rotating 3D showroom of all products. Drag to spin, click the front product for details."></canvas>
+      <div class="sr-info" id="srInfo" aria-live="polite">
+        <small id="srBrand"></small>
+        <h3 id="srName"></h3>
+        <p id="srLine"></p>
+        <div class="sr-big" id="srBig"></div>
+        <button class="btn btn-primary" id="srOpen">Full specs <span>→</span></button>
+      </div>
+      <div class="sr-nav">
+        <button id="srPrev" aria-label="Previous product">←</button>
+        <span id="srCount">01 / 41</span>
+        <button id="srNext" aria-label="Next product">→</button>
+      </div>
+      <p class="sr-hint">Drag to spin</p>
+    </div>
+  </section>
+
+  <!-- CATALOG -->
+  <section class="catalog" id="catalog">
+    <div class="section-head row">
+      <div>
+        <p class="eyebrow">Catalogue</p>
+        <h2 class="split">Pick your <em>sound.</em></h2>
+      </div>
+      <div class="filters">
+        <div class="tabs" id="catTabs" role="tablist"></div>
+        <div class="tabs small" id="brandTabs" role="tablist"></div>
+      </div>
+    </div>
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <!-- POWER -->
+  <section class="power" id="power">
+    <div class="section-head">
+      <p class="eyebrow">Amplifiers</p>
+      <h2 class="split">Power, <em>measured.</em></h2>
+      <p class="sub">Maximum watts per channel at the lowest rated load.</p>
+    </div>
+    <div class="power-wrap">
+      <div class="rack-pin"><canvas id="rackCanvas" aria-hidden="true"></canvas><p class="rack-hint">Hover a model to pull it from the rack</p></div>
+      <div class="power-bars" id="powerBars"></div>
+    </div>
+  </section>
+
+  <!-- CONTACT -->
+  <section class="contact" id="contact">
+    <div class="contact-wave" aria-hidden="true"><canvas id="sphere"></canvas></div>
+    <p class="eyebrow">Dealers · Installers · Sound rental</p>
+    <h2 class="split">Let's make it <em>loud.</em></h2>
+    <p class="sub">Call or WhatsApp for prices, dealer rates and stock.</p>
+    <div class="contact-row">
+      <a class="phone magnetic" href="tel:+917020118158"><small>Call</small>70201 18158</a>
+      <a class="phone magnetic" href="tel:+919762257476"><small>Call</small>97624 57476</a>
+    </div>
+    <div class="cta-row center">
+      <a class="btn btn-primary magnetic" id="waMain" target="_blank" rel="noopener">WhatsApp us <span>→</span></a>
+      <a class="btn btn-ghost magnetic" href="https://www.instagram.com/sr_company_india/" target="_blank" rel="noopener">@sr_company_india</a>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <span>© <span id="yr"></span> SR Company · SR Pro Audio</span>
+  <span>Vortech Audio · Turbosonic Pro Speakers</span>
+  <a href="#top">Back to top ↑</a>
+</footer>
+
+<!-- product modal -->
+<div class="modal" id="modal" aria-hidden="true">
+  <div class="modal-bg" data-close></div>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="mTitle">
+    <button class="modal-x" data-close aria-label="Close">×</button>
+    <div class="modal-img"><img id="mImg" alt=""></div>
+    <div class="modal-info">
+      <p class="eyebrow" id="mSeries"></p>
+      <h3 id="mTitle"></h3>
+      <dl id="mSpecs"></dl>
+      <a class="btn btn-primary" id="mWa" target="_blank" rel="noopener">Enquire on WhatsApp <span>→</span></a>
+    </div>
+  </div>
+</div>
+
+<div class="cursor" id="cursor"></div>
+<script type="module" src="main.js"></script>
+</body>
+</html>
