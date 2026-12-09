@@ -1,7 +1,6 @@
 import { createSpeaker } from './speaker.js';
 import { PRODUCTS, CATS, CONTACT } from './data.js';
 import { bus } from './stage.js';
-import { initRack } from './rack.js';
 import { initSphere } from './sphere.js';
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -276,7 +275,7 @@ grid.classList.add('pgrid');
 grid.innerHTML = PRODUCTS.map(p => {
   const h = headline(p);
   return `<article class="pc" role="button" data-key="${keyOf(p)}" data-cat="${p.cat}" data-brand="${p.brand}" tabindex="0">
-    <div class="pc-img"><span class="r-n"></span><span class="pc-brand">${p.brand}</span><img src="assets/p/${p.id}.webp" alt="${p.brand} ${p.name}" loading="lazy"></div>
+    <div class="pc-img"><span class="r-n"></span><span class="pc-brand">${p.brand}</span><img src="assets/p/cut/${p.id}.webp" alt="${p.brand} ${p.name}" loading="lazy"></div>
     <div class="pc-body"><h3>${p.name}</h3><p>${serLine(p)}</p>
       <div class="pc-foot"><span class="pc-val">${h ? `${h[0]}<small>${h[1] === 'watts' ? ' W' : ' W/ch'}</small>` : `<small>${p.cat === 'mics' ? 'Microphone' : 'Processor'}</small>`}</span><span class="pc-go">→</span></div></div>
   </article>`;
@@ -328,7 +327,7 @@ ScrollTrigger.batch(cards, { start: 'top 95%', once: true, onEnter: b => gsap.fr
 const modal = $('#modal');
 function openModal(key) {
   const p = PRODUCTS.find(x => keyOf(x) === key); if (!p) return;
-  $('#mImg').src = `assets/p/${p.id}.webp`; $('#mImg').alt = `${p.brand} ${p.name}`;
+  $('#mImg').src = `assets/p/cut/${p.id}.webp`; $('#mImg').alt = `${p.brand} ${p.name}`;
   $('#mSeries').textContent = `${p.brand} · ${serLine(p)}`;
   $('#mTitle').textContent = p.name;
   $('#mSpecs').innerHTML = p.specs.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('');
@@ -350,7 +349,7 @@ document.addEventListener('click', e => { const b = e.target.closest('.use-picks
   const ROWS = ['Frequency', 'Sensitivity', 'Impedance', 'Voice coil'];
   const col = (p, i) => `<div class="cmp-col" data-i="${i}">
     <select aria-label="Choose woofer ${i + 1}">${DRV.map(d => `<option value="${d.id}" ${d.id === p.id ? 'selected' : ''}>${d.brand} ${d.name}</option>`).join('')}</select>
-    <div class="cmp-img"><img src="assets/p/${p.id}.webp" alt="${p.brand} ${p.name}"></div>
+    <div class="cmp-img"><img src="assets/p/cut/${p.id}.webp" alt="${p.brand} ${p.name}"></div>
     <h3>${p.name}</h3><p class="cmp-ser">${p.brand} · ${p.series}${p.inch ? ' · ' + p.inch + '"' : ''}</p>
     <div class="cmp-power"><b>${p.watt.toLocaleString('en-IN')}<small> W</small></b><i><s style="--v:${p.watt / maxW}"></s></i></div>
     <dl>${ROWS.map(k => `<dt>${k}</dt><dd>${spec(p, k)}</dd>`).join('')}</dl>
@@ -404,21 +403,40 @@ $('#powerBars').innerHTML = amps.map(p => `<div class="pbar" data-img="${p.id}">
   <div class="pbar-name">${p.name}<small>${p.brand} · ${p.ch} ch · ${p.specs.find(s => s[0] === 'Circuit')[1]}</small></div>
   <div class="pbar-track"><div class="pbar-fill" data-v="${p.max / top}"></div></div>
   <div class="pbar-val" data-v="${p.max}">0<small>W</small></div></div>`).join('');
-$$('.pbar').forEach((row, i) => {
-  const fill = $('.pbar-fill', row), val = $('.pbar-val', row), o = { v: 0 };
-  ScrollTrigger.create({ trigger: row, start: 'top 90%', once: true, onEnter: () => {
-    gsap.to(fill, { scaleX: +fill.dataset.v, duration: 1.6, ease: 'expo.out', delay: i * .05 });
-    gsap.to(o, { v: +val.dataset.v, duration: 1.6, ease: 'expo.out', delay: i * .05, onUpdate: () => val.firstChild.nodeValue = Math.round(o.v).toLocaleString('en-IN') });
-  } });
+/* ---------------- amplifier stage: scroll through the list, the cut-out amp, watts and bar follow ---------------- */
+const pbars = $$('.pbar');
+$('#ampImgs').innerHTML = amps.map((p, i) => `<img src="assets/p/cut/${p.id}.webp" alt="${p.brand} ${p.name}" data-i="${i}">`).join('');
+$('#ampN').textContent = String(amps.length).padStart(2, '0');
+const ampImgs = $$('#ampImgs img'), wattO = { v: 0 }, filled = new Set();
+let ampI = -1;
+const fillRow = i => {
+  if (filled.has(i)) return; filled.add(i);
+  const row = pbars[i], fill = $('.pbar-fill', row), val = $('.pbar-val', row), o = { v: 0 };
+  gsap.to(fill, { scaleX: +fill.dataset.v, duration: 1.4, ease: 'expo.out' });
+  gsap.to(o, { v: +val.dataset.v, duration: 1.4, ease: 'expo.out', onUpdate: () => val.firstChild.nodeValue = Math.round(o.v).toLocaleString('en-IN') });
+};
+const setAmp = i => {
+  if (i === ampI) return; const dir = ampI < 0 || i > ampI ? 1 : -1, prev = ampImgs[ampI]; ampI = i;
+  const p = amps[i];
+  pbars.forEach((r, k) => r.classList.toggle('on', k === i));
+  for (let k = 0; k <= i; k++) fillRow(k);
+  if (prev) gsap.to(prev, { opacity: 0, xPercent: -30 * dir, rotateY: -25 * dir, scale: .85, duration: .7, ease: 'power3.in', overwrite: true });
+  gsap.fromTo(ampImgs[i], { opacity: 0, xPercent: 40 * dir, rotateY: 30 * dir, scale: .8 }, { opacity: 1, xPercent: 0, rotateY: 0, scale: 1, duration: 1.1, delay: prev ? .15 : 0, ease: 'expo.out', overwrite: true });
+  gsap.to(wattO, { v: p.max, duration: 1.2, ease: 'expo.out', onUpdate: () => $('#ampWatt').textContent = Math.round(wattO.v).toLocaleString('en-IN') + 'W' });
+  $('#ampBrand').textContent = `${p.brand} · ${p.ch} channel`;
+  $('#ampName').textContent = p.name;
+  $('#ampOhm').textContent = p.specs.filter(s => /Ω/.test(s[0])).map(s => `${s[0]} ${s[1]}`).join('  ·  ');
+  $('#ampI').textContent = String(i + 1).padStart(2, '0');
+  gsap.fromTo('.amp-meta > *', { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: .6, stagger: .06, ease: 'power3.out', overwrite: true });
+};
+pbars.forEach((row, i) => {
+  ScrollTrigger.create({ trigger: row, start: 'top 58%', end: 'bottom 58%', onToggle: s => s.isActive && setAmp(i) });
+  row.addEventListener('pointerenter', () => setAmp(i));
+  row.addEventListener('click', () => openModal(keyOf(amps[i])));
 });
-
-/* ---------------- 3D rack ---------------- */
-const rack = initRack($('#rackCanvas'));
-ScrollTrigger.create({ trigger: '.power-wrap', start: 'top 85%', end: 'bottom 70%', scrub: true, onUpdate: s => { rack.p = Math.min(1, s.progress * 1.6); } });
-$$('.pbar').forEach(row => {
-  row.addEventListener('pointerenter', () => { rack.hot = row.dataset.img; row.classList.add('hot'); });
-  row.addEventListener('pointerleave', () => { rack.hot = null; row.classList.remove('hot'); });
-});
+setAmp(0);
+gsap.to('#ampImgs', { y: -14, duration: 2.6, ease: 'sine.inOut', yoyo: true, repeat: -1 });
+gsap.fromTo('#ampWatt', { yPercent: 18 }, { yPercent: -18, ease: 'none', scrollTrigger: { trigger: '.power-wrap', start: 'top bottom', end: 'bottom top', scrub: true } });
 
 /* ---------------- contact particle sphere ---------------- */
 
@@ -448,7 +466,7 @@ $('#showItems').innerHTML = SHOW.map((p, i) => `<article class="show-item" data-
 $('#showItems').addEventListener('click', e => { const b = e.target.closest('[data-open]'); if (b) openModal(b.dataset.open); });
 // real catalogue photos (black backgrounds) on a dark studio card; lighten-blend melts the photo edge into the card
 $('#showCard').innerHTML = SHOW.map((p, i) => `<figure class="show-ph${p.id === 'vt-660' ? ' tall' : p.id === 'vt-260' ? ' wide' : ''}" data-i="${i}">
-  <img src="assets/p/${p.id}.webp" alt="${p.brand} ${p.name}">
+  <img src="assets/p/cut/${p.id}.webp" alt="${p.brand} ${p.name}">
   <figcaption><span>${p.brand}</span>${p.name}</figcaption>
 </figure>`).join('') + '<i class="show-glow"></i>';
 const showItems = $$('.show-item'), showProg = $$('#showProg i'), showPh = $$('.show-ph');
