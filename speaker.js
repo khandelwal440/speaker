@@ -58,23 +58,7 @@ const FinishShader = {
   vertexShader: 'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
   fragmentShader: `uniform sampler2D tDiffuse;uniform float uTime;uniform vec2 uRes,uC,uM,uMV;uniform vec4 uWR,uWA;varying vec2 vUv;
     float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
-    void main(){
-      float asp=uRes.x/uRes.y; vec2 A=vec2(asp,1.);
-      vec2 dd=(vUv-uC)*A; float dist=length(dd); vec2 dir=dd/max(dist,1e-4);
-      float push=0.;
-      for(int i=0;i<4;i++){ float x=(dist-uWR[i])*16.; push+=exp(-x*x)*uWA[i]*(x<0.?1.:-.35); }
-      vec2 uv=vUv-dir/A*push*.028;
-      vec2 md=(vUv-uM)*A; float mf=exp(-dot(md,md)*26.);
-      uv-=uMV*mf*.05;
-      vec2 d=vUv-.5; float r=dot(d,d);
-      vec2 off=d*r*.006+dir/A*abs(push)*.006+uMV*mf*.012;
-      vec3 c=vec3(texture2D(tDiffuse,uv+off).r,texture2D(tDiffuse,uv).g,texture2D(tDiffuse,uv-off).b);
-      c+=vec3(1.,.42,.1)*max(push,0.)*.05*texture2D(tDiffuse,uv).a;
-      float al=max(max(texture2D(tDiffuse,uv+off).a,texture2D(tDiffuse,uv).a),texture2D(tDiffuse,uv-off).a);
-      c*=1.-smoothstep(.25,.8,r)*.12;
-      c+=(h(vUv*uRes+fract(uTime*7.))-.5)*.018*al;
-      gl_FragColor=vec4(c,al);
-    }`,
+    void main(){ gl_FragColor=texture2D(tDiffuse,vUv); }`,   // clean: no distortion, chroma split or grain
 };
 
 export function createSpeaker(canvas) {
@@ -315,7 +299,7 @@ export function createSpeaker(canvas) {
     m.userData.draw(); scene.add(m); return m;
   }
   const wMove = word('MOVE', -1.4, true);
-  const wAir = word('AIR.', 1.5, false);
+  const wAir = word('AIR.', -1.4, true);
   document.fonts.ready.then(() => { wMove.userData.draw(); wAir.userData.draw(); });
 
   /* ---------- sound rings (subtle) ---------- */
@@ -379,19 +363,19 @@ export function createSpeaker(canvas) {
     const beat = Math.floor(t * state.bpm / 60);
     if (beat !== lastBeat) {
       lastBeat = beat; const v = beat % 4 === 2 ? .75 : 1;
-      if (!state.audioDriven) { env = v; if (visible && beat % 2 === 0) fireRing(v); if (visible) spawnWave(v); }
+      if (!state.audioDriven) { env = v * .5; }
       state.beatCb && state.beatCb(v);
       if (beat % 8 === 0) pat = (pat + 1) % PATTERNS.length;   // new plate mode every 2 bars
     }
     if (!visible) return;
     env *= Math.pow(.0009, dt);
     const ex = state.audioDriven ? state.level : env;
-    const k = 1 - state.explode * .7, push = ex * .075 * k;
+    const k = 1 - state.explode * .7, push = ex * .035 * k;
 
     for (const [name, p] of Object.entries(parts)) {
       let y = p.explode * state.explode * 1.05;
       if (name === 'Cone' || name === 'Dust cap' || name === 'Voice coil') y += push;
-      if (name === 'Surround') p.obj.scale.y = 1 + ex * .45 * k;
+      if (name === 'Surround') p.obj.scale.y = 1 + ex * .2 * k;
       p.obj.position.y = y;
     }
     for (const r of rings) {
@@ -423,17 +407,17 @@ export function createSpeaker(canvas) {
     field.visible = false;
     // headline: depth parallax, slides in with state.title, flies apart with state.out
     const o = state.out, ti = state.title;
-    for (const [m, dir, par] of [[wMove, -1, -.12], [wAir, 1, .35]]) {
+    for (const [m, dir, par] of [[wMove, -1, -.08], [wAir, 1, -.08]]) {
       const b = m.userData.base; if (!b) continue;
       m.position.set(
         b.x + state.mouse.x * par + dir * o * b.vw * .7 + dir * (1 - ti) * b.vw * .25,
         b.y - state.mouse.y * par * .6 + Math.sin(t * .6 + dir) * .02,
-        b.z + (dir > 0 ? o * 2.5 : -o * 4));
+        b.z - o * 3);
       m.rotation.set(0, -dir * o * .6, dir * o * .08);
       m.material.opacity = ti * (1 - o);
       m.visible = m.material.opacity > .01;
     }
-    wAir.scale.y = wAir.scale.x * (1 + ex * .04);
+    
 
     // x-ray lens: opens when the cursor is over the speaker (not while exploded)
     const w = canvas.clientWidth, h = canvas.clientHeight;
@@ -448,7 +432,7 @@ export function createSpeaker(canvas) {
     xray.uMouse.value.set(mx * DPR, (h - my) * DPR);
 
     // shockwaves from the speaker centre, liquid trail behind the cursor
-    if (state.audioDriven) { if (state.level > .55 && lastLvl <= .55) spawnWave(Math.min(1, state.level * 1.2)); lastLvl = state.level; }
+    
     const wk = state.waves * (1 - state.explode);
     const U = finish.uniforms;
     U.uC.value.set(cx / w, 1 - cy / h);

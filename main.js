@@ -3,7 +3,6 @@ import { PRODUCTS, CATS, CONTACT } from './data.js';
 import { bus } from './stage.js';
 import { initRack } from './rack.js';
 import { initSphere } from './sphere.js';
-import { initWarp } from './warp.js';
 import { initShowcase } from './showcase.js';
 import { initHover } from './hover.js';
 
@@ -39,7 +38,7 @@ const clamp01 = v => Math.min(1, Math.max(0, v));
 const smooth = t => t * t * (3 - 2 * t);
 const parsePose = str => { const [x, y, s_, rx, ry] = str.split(',').map(Number); return { x, y, s: s_, rx, ry }; };
 const scenes = $$('[data-pose]').map(el => ({ el, d: parsePose(el.dataset.pose), m: parsePose(el.dataset.poseM || el.dataset.pose), hold: el.dataset.hold !== undefined ? +el.dataset.hold : .5 }));
-const contactEl = $('#contact'), warpEl = $('#warp');
+const contactEl = $('#contact'), warpEl = $('#numbers');
 const FINALE = { d: { x: 2.55, y: -.5, s: .7, rx: -.15, ry: 6.05 }, m: { x: 1.05, y: -2.05, s: .42, rx: -.15, ry: 6.1 } };
 const pose = { x: 0, y: 0, s: 1, rx: 0, ry: 0 };
 const topOf = el => el.getBoundingClientRect().top + scrollY;
@@ -59,7 +58,7 @@ function scrollPose() {
     const k = smooth(clamp01((vh - cr.top) / (vh * .9))), C = mob ? FINALE.m : FINALE.d;
     Object.assign(pose, { x: C.x, y: C.y - (1 - k) * 4, s: C.s, rx: C.rx, ry: C.ry - (1 - k) * 2 });
   }
-  const show = scrollY < topOf(warpEl) + 10 || cr.top < vh;
+  const show = scrollY < topOf(warpEl) + 10;   // clean: no speaker behind the contact section
   if (show !== scrollPose.vis) { scrollPose.vis = show; sp.setVisible(show); }
 }
 const intro = { k: 0 };          // 0 = behind the gate (small, turned away), 1 = following the scroll
@@ -86,8 +85,8 @@ ScrollTrigger.create({
   trigger: '#statement', start: 'top bottom', end: 'bottom top', scrub: true,
   onUpdate: sc => {
     const p = sc.progress;
-    gsap.set(stLines[0], { xPercent: (1 - p * 2) * 40 });
-    gsap.set(stLines[1], { xPercent: -(1 - p * 2) * 40 });
+    gsap.set(stLines[0], { opacity: clamp01(p * 4 - .3), y: (1 - clamp01(p * 4 - .3)) * 30 });
+    gsap.set(stLines[1], { opacity: clamp01(p * 4 - 1.1), y: (1 - clamp01(p * 4 - 1.1)) * 30 });
     const i = Math.min(3, Math.max(0, Math.floor((p - .2) / .6 * 4)));
     stCaps.forEach((li, k) => li.classList.toggle('on', k === i));
   },
@@ -221,7 +220,7 @@ const ready = Promise.all([document.fonts.ready, new Promise(r => setTimeout(r, 
 gsap.to(prog, { v: 90, duration: 1.2, ease: 'power2.out', onUpdate: () => pct.textContent = prog.v | 0 });
 // behind the gate: speaker small and turned away, headline hidden
 S.title = 0; S.xrayAllowed = false;
-const heroBits = $$('.hero-frame i, .hero .eyebrow, .hero-xray, .hero-readout, .hero .lede, .hero .cta-row, .hero-stats > div, .hero-hint, .hero-meter');
+const heroBits = $('.hero-kicker, .hero-title, .hero .lede, .hero .cta-row');
 gsap.set(heroBits, { y: 30, opacity: 0 });
 lenis.stop();
 ready.then(() => gsap.to(prog, {
@@ -233,11 +232,11 @@ $$('[data-enter]').forEach(b => b.addEventListener('click', () => {
   $('#loader').classList.add('done');
   lenis.start();
   gsap.to(intro, { k: 1, duration: 2.4, ease: 'expo.out' });
-  gsap.to(S, { title: 1, duration: 1.8, delay: .35, ease: 'power2.out', onComplete: () => { introDone = true; S.xrayAllowed = true; } });
+  gsap.to(S, { title: 0, duration: 1.8, delay: .35, ease: 'power2.out', onComplete: () => { introDone = true; S.xrayAllowed = true; } });
   gsap.to(heroBits, { y: 0, opacity: 1, duration: 1, ease: 'expo.out', stagger: .08, delay: .5 });
   $$('[data-count]').forEach(el => {
     const n = +el.dataset.count, o = { v: 0 };
-    gsap.to(o, { v: n, duration: 2, delay: .8, ease: 'power3.out', onUpdate: () => el.textContent = Math.round(o.v).toLocaleString('en-IN') });
+    gsap.to(o, { v: n, duration: 2, ease: 'power3.out', scrollTrigger: { trigger: el, start: 'top 85%', once: true }, onUpdate: () => el.textContent = Math.round(o.v).toLocaleString('en-IN') });
   });
 }, { once: true }));
 
@@ -314,7 +313,7 @@ function applyFilter() {
     c.classList.toggle('hide', !ok); if (ok) shown.push(c);
   });
   numberRows();
-  gsap.fromTo(shown, { opacity: 0, rotateX: -80, transformPerspective: 800, transformOrigin: '50% 0%' }, { opacity: 1, rotateX: 0, duration: .9, ease: 'expo.out', stagger: .025, overwrite: true });
+  gsap.fromTo(shown, { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: .8, ease: 'power3.out', stagger: .02, overwrite: true });
   ScrollTrigger.refresh();
 }
 $('#catTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { filt.cat = b.dataset.cat; applyFilter(); } });
@@ -323,7 +322,7 @@ $$('.scard [data-brand], .scard [data-cat]').forEach(a => a.addEventListener('cl
   filt.brand = a.dataset.brand || 'all'; filt.cat = a.dataset.cat || 'all'; applyFilter();
 }));
 renderTabs();
-ScrollTrigger.batch(cards, { start: 'top 95%', once: true, onEnter: b => gsap.from(b, { opacity: 0, rotateX: -80, transformPerspective: 800, transformOrigin: '50% 0%', duration: 1, ease: 'expo.out', stagger: .05 }) });
+ScrollTrigger.batch(cards, { start: 'top 95%', once: true, onEnter: b => gsap.from(b, { opacity: 0, y: 24, duration: .8, ease: 'power3.out', stagger: .04 }) });
 
 /* ---------------- modal ---------------- */
 const modal = $('#modal');
@@ -369,15 +368,6 @@ $$('.pbar').forEach(row => {
 /* ---------------- contact particle sphere ---------------- */
 
 
-/* ---------------- warp tunnel ---------------- */
-const warp = initWarp($('#warpCanvas'));
-const warpDb = $('#warpDb'), warpBar = $('#warpBar');
-ScrollTrigger.create({
-  trigger: '#warp', start: 'top top', end: 'bottom bottom', scrub: true,
-  onUpdate: s => { warp.p = s.progress; warpDb.textContent = Math.round(s.progress * 128); warpBar.style.transform = `scaleX(${s.progress})`; },
-});
-addEventListener('pointermove', e => { warp.mx = e.clientX / innerWidth * 2 - 1; warp.my = e.clientY / innerHeight * 2 - 1; }, { passive: true });
-
 /* ---------------- 3D product showcase ---------------- */
 const SHOW = ['m-500', 'vt-660', 'vt-260'].map(k => PRODUCTS.find(p => keyOf(p) === k));
 $('#showItems').innerHTML = SHOW.map((p, i) => `<article class="show-item" data-i="${i}">
@@ -406,15 +396,15 @@ addEventListener('pointermove', e => { show.mx = e.clientX / innerWidth * 2 - 1;
 const scards = $$('.scard');
 scards.forEach((c, i) => {
   const next = scards[i + 1]; if (!next) return;
-  gsap.fromTo(c, { scale: 1, rotateX: 0, filter: 'brightness(1) blur(0px)' }, {
-    scale: .9 - (scards.length - i) * .01, rotateX: 12, filter: 'brightness(.93) blur(1px)', transformPerspective: 1400, ease: 'none',
+  gsap.fromTo(c, { scale: 1 }, {
+    scale: .95 - (scards.length - i) * .01, ease: 'none',
     scrollTrigger: { trigger: next, start: 'top 95%', end: 'top 15%', scrub: true },
   });
 });
 scards.forEach(c => {
   const img = $('.scard-img img', c), big = $('.scard-big', c);
-  gsap.fromTo(img, { rotateY: -35, rotateZ: -8, scale: .7, transformPerspective: 900 }, { rotateY: 15, rotateZ: 4, scale: 1.05, ease: 'none', scrollTrigger: { trigger: c, start: 'top bottom', end: 'bottom top', scrub: true } });
-  gsap.fromTo(big, { xPercent: 30 }, { xPercent: -20, ease: 'none', scrollTrigger: { trigger: c, start: 'top bottom', end: 'bottom top', scrub: true } });
+  gsap.fromTo(img, { scale: .9, y: 30 }, { scale: 1, y: -10, ease: 'none', scrollTrigger: { trigger: c, start: 'top bottom', end: 'bottom top', scrub: true } });
+  gsap.fromTo(big, { xPercent: 0 }, { xPercent: 0, ease: 'none', scrollTrigger: { trigger: c, start: 'top bottom', end: 'bottom top', scrub: true } });
 });
 
 /* ---------------- mega contact type: letters react to the cursor and the kick ---------------- */
@@ -435,9 +425,9 @@ $$('#mega > span').forEach(line => {
 let megaOn = false, mgx = -9999, mgy = -9999;
 ScrollTrigger.create({ trigger: '#mega', start: 'top bottom', end: 'bottom top', onToggle: s => { megaOn = s.isActive; } });
 addEventListener('pointermove', e => { mgx = e.clientX; mgy = e.clientY; }, { passive: true });
-gsap.from(chars, { yPercent: 120, rotateX: -90, opacity: 0, transformPerspective: 600, stagger: .03, duration: 1.2, ease: 'expo.out', scrollTrigger: { trigger: '#mega', start: 'top 80%', once: true } });
+gsap.from(chars, { yPercent: 60, opacity: 0, stagger: .02, duration: 1, ease: 'power3.out', scrollTrigger: { trigger: '#mega', start: 'top 80%', once: true } });
 gsap.ticker.add(() => {
-  if (!megaOn) return;
+  return;   // clean: letters no longer react to the cursor
   const env = bus.env;
   for (const c of chars) {
     const r = c.getBoundingClientRect();

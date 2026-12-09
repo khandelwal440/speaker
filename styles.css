@@ -440,7 +440,7 @@ body::before { content: ''; position: fixed; inset: -20%; z-index: -1; pointer-e
     radial-gradient(45% 45% at 70% 85%, #ffd9c4 0%, transparent 70%),
     radial-gradient(40% 40% at 15% 80%, #d6ecff 0%, transparent 70%),
     #eef0f8;
-  animation: drift 22s ease-in-out infinite alternate; }
+   }
 @keyframes drift { 0% { transform: translate3d(0,0,0) rotate(0deg); } 50% { transform: translate3d(3%, -2%, 0) rotate(4deg); } 100% { transform: translate3d(-3%, 2%, 0) rotate(-3deg); } }
 ::selection { color: #fff; }
 
@@ -512,3 +512,67 @@ body::before { content: ''; position: fixed; inset: -20%; z-index: -1; pointer-e
 
 /* custom cursor ring removed (client request) */
 .cursor { display: none !important; }
+
+/* =====================================================================
+   CLEAN (Devialet + Apple): calm type, centred product, no gimmicks
+   ===================================================================== */
+body::before { background:
+    radial-gradient(55% 50% at 50% 38%, #ffffff 0%, transparent 70%),
+    radial-gradient(45% 45% at 85% 90%, #ffe6d8 0%, transparent 70%),
+    radial-gradient(45% 45% at 10% 85%, #e3ebfb 0%, transparent 70%),
+    #f4f5f8; }
+.hero-top { position: absolute; top: 15vh; left: 0; right: 0; text-align: center; padding: 0 var(--pad); }
+.hero-kicker { font: 600 13px var(--body); letter-spacing: .02em; color: var(--orange); margin: 0 0 14px; }
+.hero-title { font: 700 clamp(44px, 6.4vw, 104px)/1.02 var(--display); letter-spacing: -.045em; color: var(--ink); margin: 0; }
+.hero-foot { position: absolute; left: 0; right: 0; bottom: 7vh; text-align: center; padding: 0 var(--pad); }
+.hero-foot .lede { max-width: 560px; margin: 0 auto 26px; font-size: 17px; line-height: 1.55; color: #4a4f61; }
+.cta-row.center { justify-content: center; }
+.btn { border-radius: 999px; }
+.btn-primary { background: var(--orange); color: #fff; box-shadow: none; }
+.btn-primary:hover { background: #e85a05; }
+.btn-ghost { background: transparent; border-color: transparent; color: var(--orange); backdrop-filter: none; }
+.btn-ghost:hover { text-decoration: underline; }
+
+/* statement: calm two-line headline at the top, the speaker turns below */
+.state-pin { place-items: start center; }
+.state-big { margin-top: 15vh; font: 700 clamp(36px, 5.2vw, 88px)/1.05 var(--display); letter-spacing: -.045em; }
+.state-big .ln-a { color: var(--ink); }
+.state-big .ln-b { color: var(--orange); -webkit-text-stroke: 0; }
+.state-big .ln { opacity: 0; }
+.state-cap { left: 0; right: 0; bottom: 8vh; justify-items: center; }
+.state-cap li { font: 500 15px var(--body); letter-spacing: 0; text-transform: none; color: #4a4f61; }
+.state-cap li b { font-weight: 700; }
+
+/* numbers */
+.numbers { min-height: 100vh; display: grid; align-content: center; justify-items: center; text-align: center; padding: 16vh var(--pad); }
+.numbers-h { font: 700 clamp(34px, 4.6vw, 72px)/1.08 var(--display); letter-spacing: -.045em; margin: 14px 0 9vh; }
+.numbers-h span { color: var(--mute); }
+.numbers-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0; width: min(1200px, 100%); margin: 0; }
+.numbers-grid > div { padding: 10px 24px; border-left: 1px solid var(--line); }
+.numbers-grid > div:first-child { border-left: 0; }
+.numbers-grid dt { font: 700 clamp(38px, 4.8vw, 76px)/1 var(--display); letter-spacing: -.04em; color: var(--ink); }
+.numbers-grid dd { margin: 14px 0 0; color: var(--mute); font-size: 14px; line-height: 1.5; }
+
+/* calmer type elsewhere */
+.mega { font-weight: 700 !important; letter-spacing: -.05em; }
+.mega .ch { font-variation-settings: normal; font-weight: 700; transform: none !important; }
+.scard-big { display: none; }
+.anatomy-copy h2, .section-head h2 { letter-spacing: -.04em; }
+
+@media (max-width: 900px) {
+  .hero-top { top: 13vh; }
+  .hero-foot { bottom: 5vh; }
+  .hero-foot .lede { font-size: 15px; }
+  .state-big { margin-top: 14vh; }
+  .numbers-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 36px; }
+  .numbers-grid > div:nth-child(3) { border-left: 0; }
+}
+
+.numbers-grid dt { white-space: nowrap; font-size: clamp(34px, 4.2vw, 68px); }
+.numbers-grid dt b { font-weight: inherit; }
+.numbers-grid dt { display: flex; align-items: baseline; justify-content: center; gap: .12em; }
+
+.mega { font-size: clamp(46px, 8.5vw, 150px) !important; line-height: .95; }
+
+@media (max-width: 900px) { .state-big { font-size: 8.6vw; padding: 0 20px; } .numbers-grid dt { font-size: 9vw; } }
+

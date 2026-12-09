@@ -51,30 +51,25 @@
 
 <main id="top">
 
-  <!-- HERO -->
-  <section class="hero scene" id="hero" data-hold=".3" data-pose="0,.14,.88,-.26,.5" data-pose-m="0,1.3,.5,-.22,.5">
-    <h1 class="vh">SR Pro Audio: speakers built to move air</h1>
-    <div class="hero-bar">
-      <div class="hero-copy">
-        <p class="lede">Drivers, compression drivers, amplifiers and mics from <b>Vortech Audio</b> and <b>Turbosonic Pro Speakers</b>, built for stages that hit hard all night.</p>
-        <div class="cta-row">
-          <a class="btn btn-primary magnetic" href="#catalog">Explore products <span>→</span></a>
-          <a class="btn btn-ghost magnetic" href="#contact">Dealer enquiry</a>
-        </div>
-      </div>
-      <dl class="hero-stats">
-        <div><dt data-count="4000">0</dt><dd>Watts · SP 21 4000</dd></div>
-        <div><dt data-count="128">0</dt><dd>dB · Marcos M 500</dd></div>
-        <div><dt data-count="9700">0</dt><dd>W / ch · PA 16000</dd></div>
-      </dl>
+  <!-- HERO (Apple-style: title on top, product centre, CTAs below) -->
+  <section class="hero scene" id="hero" data-hold=".3" data-pose="0,.06,.54,-.26,.5" data-pose-m="0,.15,.5,-.22,.5">
+    <div class="hero-top">
+      <p class="hero-kicker">Vortech Audio · Turbosonic Pro</p>
+      <h1 class="hero-title">Built to move air.</h1>
     </div>
-    <div class="hero-hint"><span></span>Scroll</div>
+    <div class="hero-foot">
+      <p class="lede">Professional woofers, compression drivers, amplifiers and microphones, engineered for stages that play all night.</p>
+      <div class="cta-row center">
+        <a class="btn btn-primary" href="#catalog">Explore products</a>
+        <a class="btn btn-ghost" href="#contact">Dealer enquiry <span>›</span></a>
+      </div>
+    </div>
   </section>
 
   <!-- STATEMENT: pinned giant type, the speaker tumbles through 4 poses behind it -->
   <section class="state" id="statement">
     <div class="state-pin">
-      <h2 class="state-big" aria-label="Not just a speaker"><span class="ln ln-a">NOT JUST</span><span class="ln ln-b">A SPEAKER.</span></h2>
+      <h2 class="state-big" aria-label="Not just a speaker"><span class="ln ln-a">Not just a speaker.</span><span class="ln ln-b">An instrument.</span></h2>
       <ol class="state-cap">
         <li><b>01</b> Ribbed, curvilinear paper cone</li>
         <li><b>02</b> Cast, vented basket · heavy ferrite motor</li>
@@ -82,10 +77,10 @@
         <li><b>04</b> Voiced for Indian stages since day one</li>
       </ol>
     </div>
-    <div class="state-k scene" data-hold="0" data-pose="-1.05,0,1.1,-.1,1.5" data-pose-m="0,.95,.6,-.1,1.5"></div>
-    <div class="state-k scene" data-hold="0" data-pose="1.05,-.05,1.0,-1.35,3.2" data-pose-m="0,.95,.56,-1.25,3.2"></div>
-    <div class="state-k scene" data-hold="0" data-pose="0,0,1.85,-.05,6.28" data-pose-m="0,.55,1.0,-.05,6.28"></div>
-    <div class="state-k scene" data-hold="0" data-pose="-1.15,.05,.95,.45,7.3" data-pose-m="0,1,.56,.4,7.3"></div>
+    <div class="state-k scene" data-hold="0" data-pose="-1.2,-.6,.68,-.1,1.5" data-pose-m="0,-.7,.55,-.1,1.5"></div>
+    <div class="state-k scene" data-hold="0" data-pose="1.2,-.6,.66,-1.35,3.2" data-pose-m="0,-.7,.52,-1.25,3.2"></div>
+    <div class="state-k scene" data-hold="0" data-pose="0,-.62,.72,-.05,6.28" data-pose-m="0,-.7,.75,-.05,6.28"></div>
+    <div class="state-k scene" data-hold="0" data-pose="-1.2,-.6,.66,.45,7.3" data-pose-m="0,-.7,.52,.4,7.3"></div>
   </section>
 
   <!-- ANATOMY (pinned, explodes the 3D driver) -->
@@ -104,20 +99,16 @@
     </div>
   </section>
 
-  <!-- WARP: fly through the numbers -->
-  <section class="warp scene" id="warp" data-hold="0" data-pose="0,0,5.5,-.05,7.2" data-pose-m="0,.3,3,-.05,7.2">
-    <div class="warp-pin">
-      <canvas id="warpCanvas" aria-hidden="true"></canvas>
-      <div class="warp-hud">
-        <p class="eyebrow">By the numbers</p>
-        <div class="warp-db"><b id="warpDb">0</b><small>dB SPL</small></div>
-        <div class="warp-bar"><i id="warpBar"></i></div>
-      </div>
-      <ul class="vh">
-        <li>Woofers up to 21 inch</li><li>4000 W peak, SP 21 4000</li><li>128 dB Marcos compression drivers</li><li>9700 W per channel, PA 16000</li>
-      </ul>
-      <p class="warp-hint">Keep scrolling · fly through</p>
-    </div>
+  <!-- NUMBERS -->
+  <section class="numbers scene" id="numbers" data-hold="0" data-pose="0,-3.2,.8,-.2,7.2" data-pose-m="0,-4,.5,-.2,7.2">
+    <p class="eyebrow">By the numbers</p>
+    <h2 class="numbers-h">Serious power.<br><span>Measured honestly.</span></h2>
+    <dl class="numbers-grid">
+      <div><dt><b data-count="21">0</b>"</dt><dd>Largest woofer<br>Lexus 21 LX series</dd></div>
+      <div><dt><b data-count="4000">0</b> W</dt><dd>Peak power<br>SP 21 4000</dd></div>
+      <div><dt><b data-count="128">0</b> dB</dt><dd>Sensitivity<br>Marcos M 500</dd></div>
+      <div><dt><b data-count="9700">0</b> W</dt><dd>Per channel<br>PA 16000</dd></div>
+    </dl>
   </section>
 
   <!-- SHOWCASE: 3D products -->
