@@ -28,7 +28,7 @@ addEventListener('scroll', () => $('#nav').classList.toggle('scrolled', scrollY 
 const sp = createSpeaker($('#stage'));
 const S = sp.state;
 const P = S.pose;
-const heroPose = () => mobile() ? { x: 0, y: 1.28, s: .68, rx: -.22, ry: .5 } : { x: 1.25, y: .05, s: 1.05, rx: -.32, ry: .55 };
+const heroPose = () => mobile() ? { x: 0, y: 1.3, s: .5, rx: -.22, ry: .5 } : { x: 0, y: -.04, s: 1.0, rx: -.26, ry: .5 };
 const anatPose = () => mobile() ? { x: -.3, y: .7, s: .5, rx: -.2, ry: .9 } : { x: 1.25, y: .05, s: .8, rx: -.22, ry: .92 };
 Object.assign(P, heroPose());
 
@@ -40,7 +40,10 @@ function applyPose() {
   const a = heroPose(), b = anatPose();
   for (const k in a) P[k] = a[k] + (b[k] - a[k]) * blend.h;
   S.explode = blend.e;
+  if (introDone) S.title = gsap.utils.clamp(0, 1, 1 - blend.h * 1.7);
+  S.field = 1 - blend.e * .7;
 }
+let introDone = false;
 ScrollTrigger.create({ trigger: '#hero', start: 'top top', end: 'bottom top', scrub: true, onUpdate: s => { blend.h = s.progress; applyPose(); } });
 const steps = $$('.anatomy-steps li');
 ScrollTrigger.create({
@@ -76,7 +79,7 @@ gsap.ticker.add(() => {
 });
 
 /* ---------------- sound (synth bass loop) ---------------- */
-let ac, analyser, master, timer, nextT = 0, step16 = 0;
+let ac, analyser, master, lowpass, timer, nextT = 0, step16 = 0, muffled = false;
 const lvlBuf = new Uint8Array(256);
 const BPM = 118, SPB = 60 / BPM / 4;
 function kick(t, v = 1) {
@@ -115,7 +118,8 @@ $('#soundBtn').addEventListener('click', async e => {
     if (!ac) {
       ac = new AudioContext(); master = ac.createGain(); master.gain.value = .7;
       analyser = ac.createAnalyser(); analyser.fftSize = 512;
-      master.connect(analyser); analyser.connect(ac.destination);
+      lowpass = ac.createBiquadFilter(); lowpass.type = 'lowpass'; lowpass.frequency.value = 20000; lowpass.Q.value = 4;
+      master.connect(lowpass).connect(analyser); analyser.connect(ac.destination);
     }
     await ac.resume(); nextT = ac.currentTime + .05; step16 = 0;
     timer = setInterval(schedule, 25); S.audioDriven = true;
@@ -128,6 +132,11 @@ const meter = $$('.hero-meter i');
 let fakeEnv = 0;
 S.beatCb = v => { fakeEnv = v; };
 gsap.ticker.add(() => {
+  // x-ray "looks inside" the speaker -> the music goes muffled, like hearing it through the box
+  if (lowpass && S.xrayActive !== muffled) {
+    muffled = S.xrayActive;
+    lowpass.frequency.setTargetAtTime(muffled ? 380 : 20000, ac.currentTime, muffled ? .08 : .25);
+  }
   let lvl;
   if (S.audioDriven && analyser) {
     analyser.getByteFrequencyData(lvlBuf);
@@ -166,18 +175,29 @@ const pct = $('#loadPct');
 const prog = { v: 0 };
 const ready = Promise.all([document.fonts.ready, new Promise(r => setTimeout(r, 700))]);
 gsap.to(prog, { v: 90, duration: 1.2, ease: 'power2.out', onUpdate: () => pct.textContent = prog.v | 0 });
+// behind the gate: speaker small and turned away, headline hidden
+S.title = 0; S.xrayAllowed = false;
+const heroBits = $$('.hero .eyebrow, .hero-xray, .hero .lede, .hero .cta-row, .hero-stats > div, .hero-hint, .hero-meter');
+gsap.set(heroBits, { y: 30, opacity: 0 });
+Object.assign(P, { s: P.s * .55, ry: P.ry - 2.6 });
+lenis.stop();
 ready.then(() => gsap.to(prog, {
-  v: 100, duration: .3, onUpdate: () => pct.textContent = prog.v | 0, onComplete: () => {
-    $('#loader').classList.add('done');
-    revealSplit($('.hero h1'), .2);
-    gsap.from('.hero .eyebrow, .hero .lede, .hero .cta-row, .hero-stats > div, .hero-hint', { y: 30, opacity: 0, duration: 1, ease: 'expo.out', stagger: .08, delay: .35 });
-    gsap.from(P, { s: .4, ry: P.ry - 2.4, duration: 2.2, ease: 'expo.out', onUpdate: () => {} });
-    $$('[data-count]').forEach(el => {
-      const n = +el.dataset.count, o = { v: 0 };
-      gsap.to(o, { v: n, duration: 2, delay: .6, ease: 'power3.out', onUpdate: () => el.textContent = Math.round(o.v).toLocaleString('en-IN') });
-    });
-  },
+  v: 100, duration: .3, onUpdate: () => pct.textContent = prog.v | 0,
+  onComplete: () => $('#loader').classList.add('ready'),
 }));
+$$('[data-enter]').forEach(b => b.addEventListener('click', () => {
+  if (b.dataset.enter === 'sound' && $('#soundBtn').getAttribute('aria-pressed') !== 'true') $('#soundBtn').click();
+  $('#loader').classList.add('done');
+  lenis.start();
+  const target = heroPose();
+  gsap.to(P, { s: target.s, ry: target.ry, duration: 2.4, ease: 'expo.out' });
+  gsap.to(S, { title: 1, duration: 1.8, delay: .35, ease: 'power2.out', onComplete: () => { introDone = true; S.xrayAllowed = true; } });
+  gsap.to(heroBits, { y: 0, opacity: 1, duration: 1, ease: 'expo.out', stagger: .08, delay: .5 });
+  $$('[data-count]').forEach(el => {
+    const n = +el.dataset.count, o = { v: 0 };
+    gsap.to(o, { v: n, duration: 2, delay: .8, ease: 'power3.out', onUpdate: () => el.textContent = Math.round(o.v).toLocaleString('en-IN') });
+  });
+}, { once: true }));
 
 // headings reveal on scroll (except hero)
 $$('section:not(.hero) .split').forEach(el => {
@@ -295,6 +315,7 @@ const cur = $('#cursor');
 const cx = gsap.quickTo(cur, 'x', { duration: .35, ease: 'power3' }), cy = gsap.quickTo(cur, 'y', { duration: .35, ease: 'power3' });
 addEventListener('pointermove', e => { cx(e.clientX); cy(e.clientY); }, { passive: true });
 document.addEventListener('pointerover', e => cur.classList.toggle('big', !!e.target.closest('a, button, .card')));
+gsap.ticker.add(() => cur.classList.toggle('xray', S.xrayActive));
 $$('.magnetic').forEach(el => {
   el.addEventListener('pointermove', e => { const r = el.getBoundingClientRect(); gsap.to(el, { x: (e.clientX - r.left - r.width / 2) * .3, y: (e.clientY - r.top - r.height / 2) * .4, duration: .4 }); });
   el.addEventListener('pointerleave', () => gsap.to(el, { x: 0, y: 0, duration: .7, ease: 'elastic.out(1,.4)' }));

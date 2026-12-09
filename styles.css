@@ -25,7 +25,7 @@ em { font-style: normal; color: var(--orange); }
 ::selection { background: var(--orange); color: #000; }
 
 /* ---------- loader ---------- */
-.loader { position: fixed; inset: 0; z-index: 100; background: var(--bg); display: grid; place-content: center; justify-items: center; gap: 22px; transition: opacity .7s var(--ease), visibility .7s; }
+.loader { position: fixed; inset: 0; z-index: 100; background: radial-gradient(circle at 50% 50%, rgba(10,10,11,.55), rgba(10,10,11,.92) 70%); display: grid; place-content: center; justify-items: center; gap: 22px; transition: opacity .7s var(--ease), visibility .7s; }
 .loader.done { opacity: 0; visibility: hidden; }
 .loader-ring { position: relative; width: 84px; height: 84px; }
 .loader-ring span { position: absolute; inset: 0; border: 1.5px solid var(--orange); border-radius: 50%; animation: pulse 1.6s var(--ease) infinite; opacity: 0; }
@@ -91,11 +91,16 @@ h2 { font-size: clamp(38px, 6vw, 92px); }
 .cta-row.center { justify-content: center; }
 
 /* ---------- hero ---------- */
-.hero { min-height: 100vh; display: flex; align-items: center; padding-top: 120px; }
-.hero-copy { max-width: 640px; }
-.lede { font-size: clamp(16px, 1.3vw, 19px); line-height: 1.6; color: #c9c6c0; margin: 28px 0 38px; max-width: 520px; }
+.vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.hero { min-height: 100vh; padding: 0; }
+.hero-eyebrow { position: absolute; top: 112px; left: var(--pad); }
+.hero-xray { position: absolute; top: 108px; right: var(--pad); text-align: right; font: 600 11px/1.7 var(--display); letter-spacing: .22em; text-transform: uppercase; color: var(--mute); }
+.hero-xray b { color: var(--orange); }
+.hero-copy { position: absolute; left: var(--pad); bottom: 13vh; max-width: min(410px, 29vw); }
+.lede { font-size: 15.5px; line-height: 1.65; color: #c9c6c0; margin: 0 0 26px; }
 .lede b { color: var(--ink); }
-.hero-stats { display: flex; gap: clamp(22px, 4vw, 56px); margin-top: 56px; }
+.hero-stats { position: absolute; right: var(--pad); bottom: 13vh; display: grid; gap: 22px; text-align: right; }
+.hero-stats dd { margin-left: auto; }
 .hero-stats dt { font: 800 clamp(26px, 2.8vw, 40px)/1 var(--display); }
 .hero-stats dd { color: var(--mute); font-size: 12.5px; margin-top: 8px; max-width: 130px; line-height: 1.4; }
 .hero-hint { position: absolute; left: var(--pad); bottom: 34px; display: flex; align-items: center; gap: 14px; font-size: 12px; letter-spacing: .2em; text-transform: uppercase; color: var(--mute); }
@@ -225,9 +230,11 @@ h2 { font-size: clamp(38px, 6vw, 92px); }
 /* ---------- responsive ---------- */
 @media (max-width: 900px) {
   .nav-links { display: none; }
-  .hero { align-items: flex-start; padding-top: 46vh; padding-bottom: 110px; }
-  .hero-copy { position: relative; }
-  .hero-stats { margin-top: 40px; }
+  .hero { padding: 50vh var(--pad) 110px; }
+  .hero-eyebrow, .hero-copy, .hero-stats { position: static; max-width: none; }
+  .hero-xray { display: none; }
+  .hero-stats { display: flex; text-align: left; margin-top: 36px; }
+  .hero-stats dd { margin-left: 0; }
   .brand-cards { grid-template-columns: 1fr; }
   .anatomy-copy { top: auto; bottom: 7vh; transform: none; right: var(--pad); max-width: none; background: linear-gradient(transparent, rgba(10, 10, 11, .9) 25%); padding-top: 30px; }
   .anatomy-steps { margin-top: 18px; }
@@ -252,3 +259,17 @@ h2 { font-size: clamp(38px, 6vw, 92px); }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* ---------- sound gate ---------- */
+.gate { display: grid; justify-items: center; gap: 18px; text-align: center; opacity: 0; visibility: hidden; transform: translateY(16px); transition: opacity .8s var(--ease), transform .8s var(--ease), visibility .8s; }
+.loader.ready .gate { opacity: 1; visibility: visible; transform: none; }
+.loader.ready .loader-txt, .loader.ready .loader-ring { display: none; }
+.gate-brand { font: 800 clamp(44px, 7vw, 96px)/1 var(--display); letter-spacing: -.02em; }
+.gate-brand span { font-weight: 400; font-size: .22em; letter-spacing: .4em; vertical-align: middle; color: var(--mute); margin-left: .6em; }
+.gate-q { color: var(--mute); font-size: 16px; margin-bottom: 10px; }
+.gate-q b { color: var(--orange); font-weight: 700; }
+.gate-btns { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+.gate .btn { cursor: pointer; border: 0; font-family: var(--body); }
+.gate .btn-ghost { background: transparent; color: var(--ink); border: 1px solid rgba(255,255,255,.22); }
+.cursor.xray { width: 120px; height: 120px; margin: -60px 0 0 -60px; border-color: transparent; background: none; mix-blend-mode: normal; }
+.cursor.xray::after { content: 'X-RAY'; position: absolute; left: 50%; top: 100%; transform: translate(-50%, 8px); font: 600 10px var(--display); letter-spacing: .3em; color: var(--orange); }

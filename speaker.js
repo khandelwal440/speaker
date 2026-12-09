@@ -115,6 +115,21 @@ export function createSpeaker(canvas) {
     hole: new THREE.MeshBasicMaterial({ color: 0x000000 }),
   };
 
+  // X-ray: a screen-space hole (around the cursor) cut through the cone, cap and
+  // surround, with a hot orange rim, so the spider / coil / magnet show through.
+  const xray = { uMouse: { value: new THREE.Vector2(-999, -999) }, uR: { value: 0 } };
+  [M.cone, M.cap, M.rubber].forEach(m => {
+    m.onBeforeCompile = sh => {
+      Object.assign(sh.uniforms, xray);
+      sh.fragmentShader = 'uniform vec2 uMouse;uniform float uR;\n' + sh.fragmentShader.replace('#include <dithering_fragment>',
+        `#include <dithering_fragment>
+        float xd = distance(gl_FragCoord.xy, uMouse);
+        if (xd < uR) discard;
+        float rim = smoothstep(uR + 7., uR, xd) * step(1., uR);
+        gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(4., 1.3, .2), rim);`);
+    };
+  });
+
   // Driver axis = +Y in lathe space; body rotated so +Y faces the camera (+Z).
   const driver = new THREE.Group();
   const body = new THREE.Group(); body.rotation.x = Math.PI / 2; driver.add(body);
@@ -224,6 +239,72 @@ export function createSpeaker(canvas) {
   }));
   backdrop.position.z = -6; scene.add(backdrop);
 
+  /* ---------- Chladni sand field: particles settle on the nodal lines of a
+     vibrating plate, f = cos(nπx)cos(mπy) − cos(mπx)cos(nπy). Kicks shake them. ---------- */
+  const FN = innerWidth < 900 ? 4500 : 9000;
+  const fp = new Float32Array(FN * 2), fpos = new Float32Array(FN * 3), fr = new Float32Array(FN);
+  for (let i = 0; i < FN; i++) { fp[i * 2] = Math.random(); fp[i * 2 + 1] = Math.random(); fr[i] = Math.random(); }
+  const fGeo = new THREE.BufferGeometry();
+  fGeo.setAttribute('position', new THREE.BufferAttribute(fpos, 3).setUsage(THREE.DynamicDrawUsage));
+  fGeo.setAttribute('aR', new THREE.BufferAttribute(fr, 1));
+  const fMat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    uniforms: { uA: { value: 1 }, uPx: { value: DPR } },
+    vertexShader: `attribute float aR;uniform float uPx;varying float vR;void main(){vR=aR;
+      vec4 mv=modelViewMatrix*vec4(position,1.);gl_PointSize=(1.1+aR*1.9)*uPx*(9./-mv.z);gl_Position=projectionMatrix*mv;}`,
+    fragmentShader: `uniform float uA;varying float vR;void main(){float d=length(gl_PointCoord-.5);
+      vec3 c=mix(vec3(1.,.33,.04),vec3(1.,.8,.55),step(.82,vR));
+      gl_FragColor=vec4(c*.55,smoothstep(.5,.05,d)*uA*(.35+vR*.4));}`,
+  });
+  const field = new THREE.Points(fGeo, fMat); field.position.z = -2.4; field.frustumCulled = false; scene.add(field);
+  const PATTERNS = [[1, 4], [2, 5], [3, 7], [4, 9], [5, 8], [2, 9], [6, 9], [3, 5]];
+  let pat = 1, fW = 8, fH = 4.5;
+  function stepField(dt, shake) {
+    const [n, m] = PATTERNS[pat], pi = Math.PI, a = n * pi, b = m * pi;
+    const jit = .0012 + shake * .016, k = Math.min(1, dt * 60) * .0045;
+    for (let i = 0; i < FN; i++) {
+      let x = fp[i * 2], y = fp[i * 2 + 1];
+      const cax = Math.cos(a * x), cbx = Math.cos(b * x), cay = Math.cos(a * y), cby = Math.cos(b * y);
+      const f = cax * cby - cbx * cay;
+      const gx = -a * Math.sin(a * x) * cby + b * Math.sin(b * x) * cay;
+      const gy = -b * cax * Math.sin(b * y) + a * cbx * Math.sin(a * y);
+      x -= f * gx * k + (Math.random() - .5) * jit * (1 + Math.abs(f) * 6);
+      y -= f * gy * k + (Math.random() - .5) * jit * (1 + Math.abs(f) * 6);
+      if (x < 0) x = -x; if (x > 1) x = 2 - x; if (y < 0) y = -y; if (y > 1) y = 2 - y;
+      fp[i * 2] = x; fp[i * 2 + 1] = y;
+      fpos[i * 3] = (x - .5) * fW; fpos[i * 3 + 1] = (y - .5) * fH;
+    }
+    fGeo.attributes.position.needsUpdate = true;
+  }
+
+  /* ---------- giant headline living in 3D space, behind the speaker ---------- */
+  const titleCv = document.createElement('canvas');
+  const titleTex = new THREE.CanvasTexture(titleCv); titleTex.colorSpace = THREE.SRGBColorSpace; titleTex.anisotropy = 8;
+  const title = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: titleTex, transparent: true, depthWrite: false, toneMapped: false }));
+  title.position.z = -1.3; scene.add(title);
+  let titleNarrow = null;
+  function drawTitle(narrow) {
+    if (narrow === titleNarrow) return; titleNarrow = narrow;
+    const W = narrow ? 1400 : 2600, H = narrow ? 1200 : 640;
+    titleCv.width = W; titleCv.height = H;
+    const g = titleCv.getContext('2d'); g.clearRect(0, 0, W, H);
+    const lines = narrow ? ['MOVE', 'AIR.'] : ['MOVE AIR.'];
+    let fs = 470;
+    g.font = `800 ${fs}px Unbounded, sans-serif`;
+    const widest = Math.max(...lines.map(l => g.measureText(l).width));
+    fs = Math.min(fs, fs * (W * .96) / widest);                    // fit the canvas width
+    g.font = `800 ${fs}px Unbounded, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    lines.forEach((l, i) => {
+      const y = H / 2 + (i - (lines.length - 1) / 2) * fs * 1.02;
+      const grad = g.createLinearGradient(0, y - fs / 2, 0, y + fs / 2);
+      grad.addColorStop(0, 'rgba(255,255,255,.95)'); grad.addColorStop(.55, 'rgba(255,140,60,.9)'); grad.addColorStop(1, 'rgba(255,106,19,.15)');
+      g.fillStyle = grad; g.fillText(l, W / 2, y);
+      g.lineWidth = 3; g.strokeStyle = 'rgba(255,255,255,.35)'; g.strokeText(l, W / 2, y);
+    });
+    titleTex.needsUpdate = true;
+    title.userData.aspect = W / H;
+  }
+
   /* ---------- sound rings (subtle) ---------- */
   const rings = [];
   for (let i = 0; i < 5; i++) {
@@ -246,6 +327,7 @@ export function createSpeaker(canvas) {
   const state = {
     explode: 0, pose: { x: 0, y: 0, s: 1, rx: -.32, ry: .55 }, mouse: { x: 0, y: 0 },
     level: 0, audioDriven: false, bpm: 118, beatCb: null,
+    field: 1, title: 1, xrayActive: false, xrayAllowed: true,
   };
   const labelAnchors = {
     'Dust cap': new THREE.Vector3(0, -.38, 0), 'Cone': new THREE.Vector3(.6, -.2, 0), 'Surround': new THREE.Vector3(-.95, .03, 0),
@@ -257,8 +339,15 @@ export function createSpeaker(canvas) {
     renderer.setSize(w, h, false); composer.setSize(w, h);
     finish.uniforms.uRes.value.set(w, h);
     camera.aspect = w / h; camera.position.z = w / h < .8 ? 9.6 : 6.8; camera.updateProjectionMatrix();
+    const visH = z => 2 * (camera.position.z - z) * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    fH = visH(field.position.z) * 1.04; fW = fH * camera.aspect * 1.04;
+    drawTitle(camera.aspect < .8);
+    const tw = visH(title.position.z) * camera.aspect * (camera.aspect < .8 ? .86 : .94);
+    title.scale.set(tw, tw / title.userData.aspect, 1);
+    title.userData.baseY = camera.aspect < .8 ? visH(title.position.z) * .2 : visH(title.position.z) * .06;
   }
   addEventListener('resize', resize); resize();
+  document.fonts.ready.then(() => { titleNarrow = null; resize(); });
 
   const clock = new THREE.Clock();
   let lastBeat = -1, env = 0, rotY = 0, rotX = 0, visible = true;
@@ -270,8 +359,9 @@ export function createSpeaker(canvas) {
     const beat = Math.floor(t * state.bpm / 60);
     if (beat !== lastBeat) {
       lastBeat = beat; const v = beat % 4 === 2 ? .75 : 1;
-      if (!state.audioDriven) { env = v; if (visible) fireRing(v); }
+      if (!state.audioDriven) { env = v; if (visible && beat % 2 === 0) fireRing(v); }
       state.beatCb && state.beatCb(v);
+      if (beat % 8 === 0) pat = (pat + 1) % PATTERNS.length;   // new plate mode every 2 bars
     }
     if (!visible) return;
     env *= Math.pow(.0009, dt);
@@ -288,7 +378,7 @@ export function createSpeaker(canvas) {
       if (r.userData.t >= 1) { r.material.opacity = 0; continue; }
       r.userData.t += dt * .8; const u = r.userData.t;
       r.position.z = .05 + u * 2; r.scale.setScalar(.9 + u * 1.5);
-      r.material.opacity = (1 - u) * (1 - u) * .32 * r.userData.s * (1 - state.explode);
+      r.material.opacity = (1 - u) * (1 - u) * .16 * r.userData.s * (1 - state.explode);
     }
 
     const P = state.pose;
@@ -306,6 +396,26 @@ export function createSpeaker(canvas) {
     backdrop.material.uniforms.uC.value.set(.5 + P.x / 26, .5 + P.y / 14);
     finish.uniforms.uTime.value = t;
     bloom.strength = .38 + ex * .25;
+
+    // sand field + 3D headline
+    if (state.field > .01) stepField(dt, ex);
+    fMat.uniforms.uA.value = state.field;
+    field.visible = state.field > .01;
+    title.material.opacity = state.title;
+    title.visible = state.title > .01;
+    title.position.set(-state.mouse.x * .12, (title.userData.baseY || 0) + (1 - state.title) * .8 - state.mouse.y * .06, -1.3);
+
+    // x-ray lens: opens when the cursor is over the speaker (not while exploded)
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    tmp.copy(driver.position).project(camera);
+    const cx = (tmp.x * .5 + .5) * w, cy = (-tmp.y * .5 + .5) * h;
+    tmp.set(driver.position.x + 1.1 * P.s, driver.position.y, 0).project(camera);
+    const rad = Math.abs((tmp.x * .5 + .5) * w - cx);
+    const mx = (state.mouse.x + 1) / 2 * w, my = (state.mouse.y + 1) / 2 * h;
+    state.xrayActive = state.xrayAllowed && state.explode < .15 && Math.hypot(mx - cx, my - cy) < rad * .95;
+    const targetR = state.xrayActive ? Math.min(150, rad * .55) * DPR : 0;
+    xray.uR.value += (targetR - xray.uR.value) * .14;
+    xray.uMouse.value.set(mx * DPR, (h - my) * DPR);
 
     composer.render(dt);
   }
