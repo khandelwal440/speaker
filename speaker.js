@@ -442,7 +442,7 @@ export function createSpeaker(canvas) {
     tmp.set(driver.position.x + 1.1 * P.s, driver.position.y, 0).project(camera);
     const rad = Math.abs((tmp.x * .5 + .5) * w - cx);
     const mx = (state.mouse.x + 1) / 2 * w, my = (state.mouse.y + 1) / 2 * h;
-    state.xrayActive = state.xrayAllowed && state.explode < .15 && Math.hypot(mx - cx, my - cy) < rad * .95;
+    state.xrayActive = false;   // x-ray lens removed (client request)
     const targetR = state.xrayActive ? Math.min(150, rad * .55) * DPR : 0;
     xray.uR.value += (targetR - xray.uR.value) * .14;
     xray.uMouse.value.set(mx * DPR, (h - my) * DPR);
