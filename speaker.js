@@ -270,7 +270,7 @@ export function createSpeaker(canvas) {
       vec3 c=mix(vec3(.09,.11,.2),vec3(1.,.36,.05),step(.72,vR));
       gl_FragColor=vec4(c,smoothstep(.5,.05,d)*uA*(.22+vR*.3));}`,
   });
-  const field = new THREE.Points(fGeo, fMat); field.position.z = -2.4; field.frustumCulled = false; scene.add(field);
+  const field = new THREE.Points(fGeo, fMat); field.position.z = -2.4; field.frustumCulled = false; // particles removed (client request)
   const PATTERNS = [[1, 4], [2, 5], [3, 7], [4, 9], [5, 8], [2, 9], [6, 9], [3, 5]];
   let pat = 1, fW = 8, fH = 4.5;
   function stepField(dt, shake) {
@@ -418,9 +418,9 @@ export function createSpeaker(canvas) {
     bloom.strength = .38 + ex * .25;
 
     // sand field + 3D headline
-    if (state.field > .01) stepField(dt, ex);
+    
     fMat.uniforms.uA.value = state.field;
-    field.visible = state.field > .01;
+    field.visible = false;
     // headline: depth parallax, slides in with state.title, flies apart with state.out
     const o = state.out, ti = state.title;
     for (const [m, dir, par] of [[wMove, -1, -.12], [wAir, 1, .35]]) {
