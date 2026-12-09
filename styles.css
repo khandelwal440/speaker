@@ -509,3 +509,6 @@ body::before { content: ''; position: fixed; inset: -20%; z-index: -1; pointer-e
 @media (max-width: 900px) {
   .anatomy-copy { background: linear-gradient(transparent, rgba(238, 240, 248, .92) 25%) !important; }
 }
+
+/* custom cursor ring removed (client request) */
+.cursor { display: none !important; }
