@@ -3,7 +3,6 @@ import { PRODUCTS, CATS, CONTACT } from './data.js';
 import { bus } from './stage.js';
 import { initRack } from './rack.js';
 import { initSphere } from './sphere.js';
-import { initShowcase } from './showcase.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -447,19 +446,37 @@ $('#showItems').innerHTML = SHOW.map((p, i) => `<article class="show-item" data-
   <button class="link-arrow" data-open="${keyOf(p)}">Full specs &amp; price →</button>
 </article>`).join('');
 $('#showItems').addEventListener('click', e => { const b = e.target.closest('[data-open]'); if (b) openModal(b.dataset.open); });
-const show = initShowcase($('#showCanvas'));
-const showItems = $$('.show-item'), showProg = $$('#showProg i');
+// real catalogue photos (black backgrounds) on a dark studio card; lighten-blend melts the photo edge into the card
+$('#showCard').innerHTML = SHOW.map((p, i) => `<figure class="show-ph${p.id === 'vt-660' ? ' tall' : p.id === 'vt-260' ? ' wide' : ''}" data-i="${i}">
+  <img src="assets/p/${p.id}.webp" alt="${p.brand} ${p.name}">
+  <figcaption><span>${p.brand}</span>${p.name}</figcaption>
+</figure>`).join('') + '<i class="show-glow"></i>';
+const showItems = $$('.show-item'), showProg = $$('#showProg i'), showPh = $$('.show-ph');
+let showI = -1;
+const setShow = i => {
+  if (i === showI) return; const prev = showI; showI = i;
+  showItems.forEach((el, k) => el.classList.toggle('on', k === i));
+  showProg.forEach((el, k) => el.classList.toggle('on', k === i));
+  showPh.forEach((el, k) => el.classList.toggle('on', k === i));
+  const img = $('img', showPh[i]), dir = prev < 0 || i > prev ? 1 : -1;
+  gsap.fromTo(img, { yPercent: 18 * dir, scale: .86, rotate: 4 * dir, opacity: 0 }, { yPercent: 0, scale: 1, rotate: 0, opacity: 1, duration: 1.1, ease: 'expo.out', overwrite: true });
+};
 ScrollTrigger.create({
-  trigger: '#showcase', start: 'top top', end: 'bottom bottom', scrub: .6,
-  onUpdate: s => {
-    show.p = s.progress;
-    const i = Math.min(2, Math.floor(s.progress * 3));
-    showItems.forEach((el, k) => el.classList.toggle('on', k === i));
-    showProg.forEach((el, k) => el.classList.toggle('on', k === i));
-  },
+  trigger: '#showcase', start: 'top top', end: 'bottom bottom',
+  onUpdate: s => setShow(Math.min(2, Math.floor(s.progress * 3))),
 });
-showItems[0].classList.add('on'); showProg[0].classList.add('on');
-addEventListener('pointermove', e => { show.mx = e.clientX / innerWidth * 2 - 1; show.my = e.clientY / innerHeight * 2 - 1; }, { passive: true });
+setShow(0);
+gsap.fromTo('#showCard', { scale: .9, y: 60 }, { scale: 1, y: 0, ease: 'none', scrollTrigger: { trigger: '#showcase', start: 'top bottom', end: 'top top', scrub: true } });
+if (matchMedia('(hover: hover)').matches) {
+  const card = $('#showCard'), rx = gsap.quickTo(card, 'rotateX', { duration: .8, ease: 'power3' }), ry = gsap.quickTo(card, 'rotateY', { duration: .8, ease: 'power3' });
+  card.addEventListener('pointermove', e => {
+    const r = card.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+    rx((.5 - y) * 10); ry((x - .5) * 12);
+    card.style.setProperty('--mx', x * 100 + '%'); card.style.setProperty('--my', y * 100 + '%');
+  });
+  card.addEventListener('pointerleave', () => { rx(0); ry(0); });
+}
+$('#showCard').addEventListener('click', () => openModal(keyOf(SHOW[showI])));
 
 /* ---------------- stacking brand cards ---------------- */
 const scards = $$('.scard');
