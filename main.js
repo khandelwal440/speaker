@@ -371,6 +371,19 @@ $$('.pbar').forEach(row => {
 /* ---------------- contact particle sphere ---------------- */
 
 
+/* ---------------- numbers: lines rise, grey line fills with ink on scroll, cards + bars stagger in ---------------- */
+{
+  const nCards = $$('.numbers-grid > div');
+  gsap.set('.numbers-h .nl > span', { yPercent: 110 });
+  gsap.set(nCards, { y: 50, opacity: 0 });
+  gsap.timeline({ scrollTrigger: { trigger: '#numbers', start: 'top 70%', once: true } })
+    .from('#numbers .eyebrow', { opacity: 0, y: 14, duration: .6, ease: 'power3.out' })
+    .to('.numbers-h .nl > span', { yPercent: 0, duration: 1.1, ease: 'expo.out', stagger: .12 }, '-=.3')
+    .to(nCards, { y: 0, opacity: 1, duration: 1, ease: 'expo.out', stagger: .1 }, '-=.6')
+    .to('.nbar b', { scaleX: 1, duration: 1.4, ease: 'power3.inOut', stagger: .1 }, '-=.8');
+  gsap.to('.numbers-h .fill', { backgroundPosition: '0% 0', ease: 'none', scrollTrigger: { trigger: '.numbers-h', start: 'top 75%', end: 'top 25%', scrub: true } });
+}
+
 /* ---------------- 3D product showcase ---------------- */
 const SHOW = ['m-500', 'vt-660', 'vt-260'].map(k => PRODUCTS.find(p => keyOf(p) === k));
 $('#showItems').innerHTML = SHOW.map((p, i) => `<article class="show-item" data-i="${i}">

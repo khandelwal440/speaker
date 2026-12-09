@@ -142,32 +142,24 @@ export function initShowcase(canvas) {
   const pm = new THREE.PMREMGenerator(renderer);
   scene.environment = pm.fromScene(new RoomEnvironment(), .04).texture;
   const key = new THREE.DirectionalLight(0xffffff, 1.6); key.position.set(3, 5, 4); scene.add(key);
-  const rim = new THREE.PointLight(0xff6a13, 30, 12); rim.position.set(-3, 2.5, -2.5); scene.add(rim);
-  const rim2 = new THREE.PointLight(0xff9a3c, 14, 10); rim2.position.set(3, -1, -2); scene.add(rim2);
+  const rim = new THREE.PointLight(0xff8a40, 6, 12); rim.position.set(-3, 2.5, -2.5); scene.add(rim);
+  const rim2 = new THREE.PointLight(0xffffff, 6, 10); rim2.position.set(3, -1, -2); scene.add(rim2);
 
   const M = makeMats();
   const root = new THREE.Group(); scene.add(root);
   const items = [compressionDriver(M), microphone(M), processor(M)];
   items.forEach(o => root.add(o));
 
-  // pedestal: glossy disc with a glowing lip, plus a soft halo behind
+  // clean pedestal: soft matte plinth + contact shadow (no glow, no orbit rings)
   const ped = new THREE.Group(); ped.position.y = -1.55; root.add(ped);
-  ped.add(new THREE.Mesh(new THREE.CylinderGeometry(1.9, 2.0, .14, 96), new THREE.MeshPhysicalMaterial({ color: 0x0b0b0c, metalness: .6, roughness: .15, clearcoat: 1 })));
-  const lip = new THREE.Mesh(new THREE.TorusGeometry(1.95, .018, 8, 160), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.6, .42, .06), toneMapped: false }));
-  lip.rotation.x = Math.PI / 2; lip.position.y = .07; ped.add(lip);
-  const haloTex = labelTex((c, w, h) => {
+  ped.add(new THREE.Mesh(new THREE.CylinderGeometry(1.7, 1.75, .12, 96), new THREE.MeshPhysicalMaterial({ color: 0xf2f3f7, roughness: .45, metalness: 0, clearcoat: .4 })));
+  const shTex = labelTex((c, w, h) => {
     const gr = c.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2);
-    gr.addColorStop(0, 'rgba(255,106,19,.55)'); gr.addColorStop(.4, 'rgba(255,106,19,.12)'); gr.addColorStop(1, 'rgba(255,106,19,0)');
+    gr.addColorStop(0, 'rgba(20,24,40,.35)'); gr.addColorStop(.6, 'rgba(20,24,40,.08)'); gr.addColorStop(1, 'rgba(20,24,40,0)');
     c.fillStyle = gr; c.fillRect(0, 0, w, h);
-  }, 512, 512);
-  const halo = new THREE.Mesh(new THREE.PlaneGeometry(7, 7), new THREE.MeshBasicMaterial({ map: haloTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
-  halo.position.z = -2.5; root.add(halo);
-  // orbit rings around the product
-  const orbit = new THREE.Group(); root.add(orbit);
-  [2.25, 2.6].forEach((r, i) => {
-    const o = new THREE.Mesh(new THREE.TorusGeometry(r, .006, 6, 200, Math.PI * 1.4), new THREE.MeshBasicMaterial({ color: i ? 0x555555 : 0xff6a13, transparent: true, opacity: .8 }));
-    o.rotation.set(Math.PI / 2.3, 0, i * 2); orbit.add(o);
-  });
+  }, 256, 256);
+  const shadow = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6), new THREE.MeshBasicMaterial({ map: shTex, transparent: true, depthWrite: false }));
+  shadow.rotation.x = -Math.PI / 2; shadow.position.y = .065; ped.add(shadow);
 
   const state = { p: 0, mx: 0, my: 0, drag: 0 };
   let spin = 0, dragV = 0, down = null;
@@ -188,21 +180,20 @@ export function initShowcase(canvas) {
     spin += dt * .35 + dragV; dragV *= .92;
     const f = state.p * 3;
     items.forEach((o, k) => {
-      const d = f - (k + .5);
-      const e = ease(THREE.MathUtils.clamp((Math.abs(d) - .28) / .3, 0, 1));
+      let d = f - (k + .5);
+      if (k === 0 && d < 0) d = 0;
+      if (k === items.length - 1 && d > 0) d = 0;
+      const e = ease(THREE.MathUtils.clamp((Math.abs(d) - .3) / .25, 0, 1));
       o.visible = e < .999;
       if (!o.visible) return;
-      o.position.y = -Math.sign(d) * e * -4.2 + Math.sin(t * 1.2 + k) * .06;
-      o.position.x = Math.sign(d) * e * 1.2;
-      const s = (1 - e * .6) * (1 + env * .03);
+      o.position.y = -e * .5 + Math.sin(t * 1.2 + k) * .04;
+      o.position.x = 0;
+      const s = Math.max(.001, 1 - e);
       o.scale.setScalar(s * (k === 1 ? .95 : k === 2 ? .92 : 1));
       o.children[0].rotation.y = (k === 2 ? Math.sin(spin * .8) * .55 + .45 : spin) + d * 2.6 + state.mx * .4;
       o.rotation.x = (k === 0 ? .55 : k === 1 ? .15 : .4) + state.my * .15;
       if (o.userData.tick && Math.abs(d) < .8) o.userData.tick(env);
     });
-    orbit.rotation.y = t * .25; orbit.rotation.z = Math.sin(t * .3) * .2;
-    lip.material.color.setRGB(1.6 + env * 2, .42 + env * .5, .06);
-    halo.scale.setScalar(1 + env * .15);
   });
   return state;
 }
