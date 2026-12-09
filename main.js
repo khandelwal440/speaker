@@ -28,7 +28,7 @@ addEventListener('scroll', () => $('#nav').classList.toggle('scrolled', scrollY 
 const sp = createSpeaker($('#stage'));
 const S = sp.state;
 const P = S.pose;
-const heroPose = () => mobile() ? { x: 0, y: .62, s: .78, rx: -.25, ry: .45 } : { x: 1.25, y: .05, s: 1.05, rx: -.32, ry: .55 };
+const heroPose = () => mobile() ? { x: 0, y: 1.28, s: .68, rx: -.22, ry: .5 } : { x: 1.25, y: .05, s: 1.05, rx: -.32, ry: .55 };
 const anatPose = () => mobile() ? { x: -.3, y: .7, s: .5, rx: -.2, ry: .9 } : { x: 1.25, y: .05, s: .8, rx: -.22, ry: .92 };
 Object.assign(P, heroPose());
 

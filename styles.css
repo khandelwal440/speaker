@@ -225,7 +225,7 @@ h2 { font-size: clamp(38px, 6vw, 92px); }
 /* ---------- responsive ---------- */
 @media (max-width: 900px) {
   .nav-links { display: none; }
-  .hero { align-items: flex-end; padding-bottom: 120px; }
+  .hero { align-items: flex-start; padding-top: 46vh; padding-bottom: 110px; }
   .hero-copy { position: relative; }
   .hero-stats { margin-top: 40px; }
   .brand-cards { grid-template-columns: 1fr; }
